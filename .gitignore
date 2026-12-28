@@ -10,3 +10,6 @@ news_results/
 causality/
 .DS_Store
 demo_output_extended/
+news_cache/
+news_output/
+*.safetensors
