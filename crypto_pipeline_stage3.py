@@ -1,26 +1,4 @@
-"""
-crypto_pipeline_stage3.py
--------------------------------------------------------------------------------
-Stage 3 : Form long, short, and long-short portfolios by single-sorting on a
-          list of predictors, using PyBondLab (pbl).
-
-Inputs  : 1) A Stage 2 CSV (default: stage_2_crypto_data.csv) containing
-             - date      (parseable to datetime)
-             - symbol
-             - ret       (weekly return decimal, not %)
-             - usd_volume, btc_volume, plus predictor columns
-          2) PyBondLab installed (importable as `pbl`).
-
-Outputs : <week_folder>/stage3_output/clean_data/
-              ls_returns.csv
-              long_returns.csv
-              short_returns.csv
-          <week_folder>/stage3_output/figures/
-              cumret_EW.png
-              cumret_VW.png
--------------------------------------------------------------------------------
-"""
-
+"""Weekly single sorts. VW uses formation-date dollar volume."""
 from __future__ import annotations
 
 # ---------------------------------------------------------------------------#
@@ -37,14 +15,12 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# PyBondLab (user must have it)
-import PyBondLab as pbl  # pip install pybondlab
 
 from matplotlib.dates import DateFormatter, MonthLocator
 import matplotlib.patches as patches
 from matplotlib.gridspec import GridSpec
-import warnings
-warnings.filterwarnings('ignore')
+
+
 
 
 # ---------------------------------------------------------------------------#
@@ -94,6 +70,41 @@ def build_stage3_dirs(
 # ---------------------------------------------------------------------------#
 # Stage 3 function                                                           #
 # ---------------------------------------------------------------------------#
+def sort_panels(df, variables, hp, groups):
+    """High minus low. Average overlapping weekly vintages for hp > 1."""
+    if hp < 1 or groups < 2 or df.duplicated(["date", "symbol"]).any():
+        raise ValueError("Check holding period, group count and unique asset dates")
+    if missing := set(variables).difference(df.columns):
+        raise ValueError(f"Missing factors: {sorted(missing)}")
+    panel = df.sort_values(["date", "symbol"]).set_index(["date", "symbol"])
+    returns = panel.ret.unstack()
+    legs = {}
+    for factor in variables:
+        universe = panel.loc[panel.usd_volume.gt(0), [factor, "usd_volume"]].dropna()
+        counts = universe.groupby(level=0)[factor].transform("size")
+        ranks = universe.groupby(level=0)[factor].rank(method="first")
+        buckets = ((ranks - 1) * groups // counts).where(counts >= groups)
+        for side, bucket in (("Long", groups - 1), ("Short", 0)):
+            volume = universe.loc[buckets == bucket, "usd_volume"].unstack()
+            for scheme, raw in (("EW", volume.notna().astype(float)), ("VW", volume)):
+                weights = raw.div(raw.sum(axis=1), axis=0)
+                vintages = []
+                for age in range(1, hp + 1):
+                    held = weights.shift(age, freq="7D")
+                    realized = returns.reindex_like(held)
+                    if (held.gt(0) & realized.isna() & (held.index <= returns.index.max())[:, None]).any().any():
+                        raise ValueError(f"Missing return on a held asset for {factor}")
+                    vintages.append((held * realized).sum(axis=1, min_count=1))
+                legs[f"{scheme}_{factor}", side] = pd.concat(vintages, axis=1).mean(axis=1)
+    table = pd.DataFrame(legs).dropna()
+    if table.empty:
+        raise ValueError("Insufficient history or assets for requested portfolios")
+    table.index.name = "date"
+    long = table.xs("Long", axis=1, level=1)
+    short = table.xs("Short", axis=1, level=1)
+    return long - short, long.add_suffix("_Long"), short.add_suffix("_Short")
+
+
 def stage3_sorting_strategies(
     stage2_csv: Path | str,
     *,
@@ -109,7 +120,7 @@ def stage3_sorting_strategies(
     default_vars = [
         "v_28d", "v_42d", "momentum_14", "volatility_14", "momentum_21",
         "volatility_21", "momentum_28", "volatility_28", "momentum_42",
-        "volatility_42", "momentum_90", "volatility_90", "strev",
+        "volatility_42", "momentum_90", "volatility_90", "strev_daily", "strev_weekly",
     ]
     sort_vars = sort_vars or default_vars
 
@@ -132,43 +143,14 @@ def stage3_sorting_strategies(
                   RATING_NUM=1)
     )
 
-    strategies_ls = pd.DataFrame()
-    strategies_l  = pd.DataFrame()
-    strategies_s  = pd.DataFrame()
+    strategies_ls, strategies_l, strategies_s = sort_panels(
+        df, sort_vars, holding_period, n_portf
+    )
+    btc = df.loc[df.symbol == "BTC", ["date", "ret"]].set_index("date").sort_index()
+    if btc.ret.reindex(strategies_ls.index).isna().any():
+        raise ValueError("BTC prices required for every portfolio week")
+    btc.to_csv(data_dir.parent / "btc_returns_full.csv")
 
-    # ------------------------------------------------------------------ #
-    # 2. Loop through sort variables                                     #
-    # ------------------------------------------------------------------ #
-    for var in sort_vars:
-        if var not in df.columns:
-            logging.warning("Skipping %s (column missing)", var)
-            continue
-
-        logging.info("Sorting on %s", var)
-
-        single_sort = pbl.SingleSort(holding_period, var, n_portf)
-        params = {"strategy": single_sort, "rating": None}
-
-        t0 = time.time()
-        results = pbl.StrategyFormation(df.copy(), **params).fit()
-        logging.info("Finished %s (%.1f s)", var, time.time() - t0)
-
-        # Long-short
-        ls = pd.concat(results.get_long_short(), axis=1)
-        ls.columns = [f"EW_{var}", f"VW_{var}"]
-        strategies_ls = pd.concat([strategies_ls, ls], axis=1)
-
-        # Long
-        lon = pd.concat(results.get_long_leg(), axis=1)
-        lon.columns = [f"EW_{var}_Long", f"VW_{var}_Long"]
-        strategies_l = pd.concat([strategies_l, lon], axis=1)
-
-        # Short
-        sht = pd.concat(results.get_short_leg(), axis=1)
-        sht.columns = [f"EW_{var}_Short", f"VW_{var}_Short"]
-        strategies_s = pd.concat([strategies_s, sht], axis=1)
-
-    # ------------------------------------------------------------------ #
     # 3. Save tidy return panels                                         #
     # ------------------------------------------------------------------ #
     ls_csv   = data_dir / "ls_returns.csv"
@@ -203,11 +185,6 @@ def stage3_sorting_strategies(
     # =
     plot_df = pd.concat([ew_df[top5_cols], btc_ser], axis=1).dropna()
     
-    # --- 调用新增的交易成本分析功能 ---
-    # ... (前面的代码)
-    
-    
-    # --- 调用新增的交易成本分析功能 --- (正确的缩进)
     stage3_add_transaction_cost_analysis(
         ls_returns_df=strategies_ls,
         btc_returns_ser=btc_ser,
@@ -282,7 +259,7 @@ def stage3_sorting_strategies(
         fig, ax = plt.subplots(figsize=(14, 10))
         
         # Create monthly performance matrix
-        monthly_data = top5_data.resample('M').mean()
+        monthly_data = top5_data.resample('ME').mean()
         monthly_data.index = monthly_data.index.strftime('%Y-%m')
         
         # Create heatmap
@@ -306,7 +283,7 @@ def stage3_sorting_strategies(
         plt.tight_layout()
         out_png = fig_dir / 'ew_performance_heatmap.png'
         plt.savefig(out_png, dpi=300, bbox_inches='tight', facecolor='black')
-        plt.show()
+        plt.close()
     
     # 2. CUMULATIVE RETURNS WITH GRADIENT FILL
     def create_cumulative_returns():
@@ -347,7 +324,7 @@ def stage3_sorting_strategies(
         plt.tight_layout()
         out_png = fig_dir / 'ew_cumulative_returns.png'
         plt.savefig(out_png, dpi=300, bbox_inches='tight', facecolor='black')
-        plt.show()
+        plt.close()
     
     # 3. ROLLING SHARPE RATIO DASHBOARD
     def create_rolling_sharpe_dashboard():
@@ -357,8 +334,8 @@ def stage3_sorting_strategies(
         # Main rolling Sharpe plot
         ax1 = fig.add_subplot(gs[0, :])
         
-        # Calculate rolling Sharpe (252 trading days)
-        rolling_sharpe = top5_data.rolling(window=63).mean() / top5_data.rolling(window=63).std() * np.sqrt(252)
+        # Calculate rolling Sharpe (52 weeks)
+        rolling_sharpe = top5_data.rolling(window=52).mean() / top5_data.rolling(window=52).std() * np.sqrt(52)
         
         for col in top5_cols:
             color = factor_colors[col]
@@ -374,7 +351,7 @@ def stage3_sorting_strategies(
         
         # Volatility subplot
         ax2 = fig.add_subplot(gs[1, 0])
-        vol_data = top5_data.rolling(window=63).std() * np.sqrt(252)
+        vol_data = top5_data.rolling(window=52).std() * np.sqrt(52)
         for col in top5_cols:
             ax2.plot(vol_data.index, vol_data[col], 
                     linewidth=1.5, color=factor_colors[col], alpha=0.8)
@@ -401,7 +378,7 @@ def stage3_sorting_strategies(
         plt.tight_layout()
         out_png = fig_dir / 'ew_rolling_sharpe_dashboard.png'
         plt.savefig(out_png, dpi=300, bbox_inches='tight', facecolor='black')
-        plt.show()
+        plt.close()
     
     # 4. PERFORMANCE METRICS RADAR CHART
     def create_performance_radar():
@@ -421,12 +398,12 @@ def stage3_sorting_strategies(
             max_dd = abs(drawdown.min()) if not drawdown.empty else 0
             
             metrics[col] = {
-                'Annual Return': data.mean() * 252,
-                'Sharpe Ratio': data.mean() / data.std() * np.sqrt(252) if data.std() > 0 else 0,
+                'Annual Return': data.mean() * 52,
+                'Sharpe Ratio': data.mean() / data.std() * np.sqrt(52) if data.std() > 0 else 0,
                 'Max Drawdown': max_dd,
                 'Win Rate': (data > 0).mean(),
-                'Volatility': data.std() * np.sqrt(252),
-                'Avg Return': abs(data.mean()) * 252
+                'Volatility': data.std() * np.sqrt(52),
+                'Avg Return': abs(data.mean()) * 52
             }
         
         if not metrics:
@@ -479,7 +456,7 @@ def stage3_sorting_strategies(
         plt.tight_layout()
         out_png = fig_dir / 'ew_performance_radar.png'
         plt.savefig(out_png, dpi=300, bbox_inches='tight', facecolor='black')
-        plt.show()
+        plt.close()
     
     # 5. DRAWDOWN ANALYSIS
     def create_drawdown_analysis():
@@ -522,14 +499,14 @@ def stage3_sorting_strategies(
         plt.tight_layout()
         out_png = fig_dir / 'ew_drawdown_analysis.png'
         plt.savefig(out_png, dpi=300, bbox_inches='tight', facecolor='black')
-        plt.show()
+        plt.close()
     
     # 6. INTERACTIVE-STYLE CANDLESTICK-INSPIRED RETURNS
     def create_returns_candles():
         fig, ax = plt.subplots(figsize=(18, 10))
         
         # Create monthly aggregations for "candle" style
-        monthly_stats = top5_data.resample('M').agg(['min', 'max', 'mean', 'std']).round(4)
+        monthly_stats = top5_data.resample('ME').agg(['min', 'max', 'mean', 'std']).round(4)
         
         x_pos = 0
         width = 0.15
@@ -582,7 +559,7 @@ def stage3_sorting_strategies(
         plt.tight_layout()
         out_png = fig_dir / 'ew_returns_candles.png'
         plt.savefig(out_png, dpi=300, bbox_inches='tight', facecolor='black')
-        plt.show()
+        plt.close()
     
     # Execute all plots
     print("Creating visualization suite for Top 5 EW Factors...")
@@ -590,7 +567,8 @@ def stage3_sorting_strategies(
     
     create_performance_heatmap()
     create_cumulative_returns()
-    create_rolling_sharpe_dashboard()
+    if len(top5_data) >= 52:
+        create_rolling_sharpe_dashboard()
     create_performance_radar()
     create_drawdown_analysis()
     create_returns_candles()
@@ -627,8 +605,7 @@ def _main_from_cli() -> None:
     )
 
 
-if __name__ == "__main__":
-    _main_from_cli()
+
 
 
 # crypto_pipeline_stage3.py - 粘贴到文件最底部
@@ -714,11 +691,12 @@ def stage3_add_transaction_cost_analysis(
     ax.set_title(f"Impact of Transaction Costs on Annualized Sharpe Ratios")
     ax.set_ylabel("Annualized Sharpe Ratio")
     ax.set_xlabel("Strategy")
-    ax.tick_params(axis='x', rotation=45, ha='right')
+    plt.setp(ax.get_xticklabels(), rotation=45, ha='right')
     ax.grid(axis='y', alpha=0.5)
     plt.tight_layout()
     plt.savefig(fig_dir / "sharpe_cost_impact.png", dpi=150)
     plt.close()
     logging.info("Saved plot -> sharpe_cost_impact.png")
-    
-    
+
+if __name__ == "__main__":
+    _main_from_cli()

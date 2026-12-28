@@ -3,6 +3,7 @@ Execute Stages 1 and 2 of the crypto data pipeline.
 Works unchanged on macOS, Windows, or Linux.
 """
 
+import os
 from crypto_pipeline import (
     stage1_etl,
     stage2_feature_engineering,
@@ -11,7 +12,7 @@ from crypto_pipeline import (
 
 # ---------------------------------------------------------------------------
 # User-adjustable inputs -----------------------------------------------------
-API_KEY = ""          # required
+API_KEY = os.getenv("COINDESK_API_KEY")          # required
 PAGES = [1]                            # which pages of the top-list to pull
 TOP_LIMIT = 50                         # coins per page
 HISTORY_LIMIT = 2000                   # days of history per coin

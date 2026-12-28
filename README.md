@@ -16,7 +16,7 @@ The web interface was designed and built by Kengtao Wu. The deployment was verif
 
 - Downloads daily OHLCV data for top cryptocurrencies from the CoinDesk Data API.
 - Engineers volume-shock, momentum, volatility, short-term reversal, and weekly return features.
-- Builds equal-weighted and value-weighted long, short, and long-short factor portfolios with PyBondLab.
+- Builds equal-weighted and dollar-volume-weighted long, short, and long-short factor portfolios with pandas.
 - Collects CoinDesk news and scores it with VADER sentiment analysis.
 - Extends VADER with a crypto-specific custom lexicon.
 - Creates overall and coin-level sentiment time series, BTC sentiment strategies, and diagnostic plots.
@@ -80,47 +80,40 @@ The market-factor and news branches are separate workflows. The extended sentime
 
 These reports document the design rationale behind CryptoAgent. They are not required to run the Python pipeline.
 
-## Requirements
+## Run the demo
 
-- Python 3.10 or newer
-- A CoinDesk Data API key for the market-data pipeline
-- Internet access for data downloads
-
-Install the Python dependencies:
+Use Python 3.13 (tested on macOS). Run from the repository root.
+On Windows PowerShell activate with `.venv\Scripts\Activate.ps1`.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-python -m pip install --upgrade pip
-python -m pip install numpy pandas requests tqdm matplotlib seaborn wordcloud nltk scikit-learn statsmodels scipy pybondlab
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m nltk.downloader stopwords wordnet punkt_tab vader_lexicon
+python -m pytest -q
+python demo.py
 ```
 
-Download the NLTK resources before importing the news modules:
+The first run fetches 275 daily Coinbase Exchange candles per asset from
+2024-01-01 through 2024-10-01 UTC for BTC, ETH, LTC, BCH, SOL, LINK, ADA,
+AVAX, DOGE and DOT against USD. Dollar volume approximates base volume times
+closing price. Use `python demo.py --offline` after the first run.
+Keep `demo_cache/` and downloaded NLTK data. Use `--prices-only` for cache setup.
 
-```bash
-python -m nltk.downloader punkt punkt_tab stopwords wordnet vader_lexicon
-```
+Find the 24 weekly factor returns under `demo_output/week5_crypto/stage3_output/clean_data/`.
+The adjacent `dynamic_model_output/` includes 12 weeks of weights and returns after
+warm-up. The 52-week rolling chart requires more history.
 
-There is currently no pinned dependency file, so exact reproducibility across package versions is not guaranteed.
+**The 78 demo news examples are synthetic.** Files under `demo_output/news_results/`,
+`demo_output/results/` and `demo_output/causality/` test the NLP and diagnostics
+code only. Exclude them from empirical results. The web prototype is separate.
 
-## Quick start: market-factor workflow
+## Optional CoinDesk runs
 
-### 1. Configure the data download
+Set `COINDESK_API_KEY` in your environment for authenticated downloads.
+Check your plan's coverage and quotas. Keep all market stages in the same week folder.
 
-Open `run_crypto_pipeline.py` and set:
-
-```python
-API_KEY = "YOUR_COINDESK_API_KEY"
-PAGES = [1]
-TOP_LIMIT = 50
-HISTORY_LIMIT = 2000
-CURRENCY = "USD"
-WEEK_FOLDER = "week5_crypto"
-```
-
-Do not commit a real API key. The current runner uses a Python constant; for shared or production use, replace it with an environment variable or secret manager.
-
-### 2. Download prices and build factors
+### Download prices and build factors
 
 ```bash
 python run_crypto_pipeline.py
@@ -152,7 +145,7 @@ Confirm that `CSV_PATH` in `run_crypto_stage3.py` points to the Stage 2 file, th
 python run_crypto_stage3.py
 ```
 
-For each available predictor, Stage 3 uses PyBondLab to form five portfolios by default and exports equal-weighted (`EW_`) and value-weighted (`VW_`) long, short, and long-short returns.
+For each available predictor, Stage 3 uses pandas to form five portfolios by default and exports equal-weighted (`EW_`) and dollar-volume-weighted (`VW_`) long, short, and long-short returns.
 
 Default outputs:
 
@@ -177,7 +170,7 @@ The built-in transaction-cost analysis assumes weekly rebalancing and subtracts 
 
 ### 4. Run dynamic factor allocation
 
-Review `MODEL_CONFIG`, `BASE_RESULTS_DIR`, `BTC_RETURNS_PATH`, and `OUTPUT_DIR` in `run_dynamic_model.py`, then run:
+Stage 3 exports `btc_returns_full.csv` from BTC closes. Review `MODEL_CONFIG`, `BASE_RESULTS_DIR`, `BTC_RETURNS_PATH`, and `OUTPUT_DIR` in `run_dynamic_model.py`, then run:
 
 ```bash
 python run_dynamic_model.py
@@ -195,6 +188,7 @@ The model:
 
 Outputs are written under `week5_crypto/stage3_output/dynamic_model_output/`:
 
+- `factor_weights.csv`
 - `dynamic_strategy_returns.csv`
 - `table_performance_summary.csv`
 - `plot_cumulative_returns.png`
@@ -207,7 +201,7 @@ There are two related news workflows.
 
 ### Basic four-stage workflow
 
-Edit the dates in `run_crypto_news_pipeline.py`, then run:
+Choose several months with BTC coverage for diagnostics. Edit the dates in `run_crypto_news_pipeline.py`, then run:
 
 ```bash
 python run_crypto_news_pipeline.py
@@ -225,7 +219,7 @@ news_results/
 
 ### Extended crypto-specific sentiment workflow
 
-The extended workflow expects `stage_1_news_raw.csv` either in the repository root or in `results/news_clean_data/`.
+The extended workflow first checks `news_results/news_clean_data/stage_1_news_raw.csv`, then looks for `stage_1_news_raw.csv` either in the repository root or in `results/news_clean_data/`.
 
 Review the settings at the top of `run_sentiment_pipeline.py`, then run:
 
@@ -278,7 +272,7 @@ Granger-test significance means that lagged values improve prediction within the
 Some core modules can also be called directly:
 
 ```bash
-python crypto_pipeline.py --api_key YOUR_KEY --pages 1 --top_limit 50 --history_limit 2000 --week week5_crypto
+python crypto_pipeline.py --pages 1 --top_limit 50 --history_limit 2000 --week week5_crypto
 
 python crypto_news_pipeline.py \
   --start_dt 2025-01-01 \
@@ -292,33 +286,12 @@ python crypto_pipeline_stage3.py \
   --nportf 5
 ```
 
-For Stage 3, the wrapper `run_crypto_stage3.py` is currently safer than direct execution; see the known limitations below.
+## Research assumptions
 
-## Important known limitations
-
-The repository is a research prototype and has several reproducibility and correctness risks that should be resolved before relying on its results:
-
-1. **No dependency lockfile or automated tests.** Library/API changes may break the pipeline or alter results.
-2. **Hard-coded paths and configuration.** The runner scripts assume folders such as `week5_crypto` and `results/news_clean_data`.
-3. **Stage 3 reversal-name mismatch.** Its default sort list requests `strev`, while Stage 2 creates `strev_daily` and `strev_weekly`; the missing factor is therefore skipped unless `sort_vars` is supplied explicitly or the code is corrected.
-4. **Direct Stage 3 execution risk.** `stage3_add_transaction_cost_analysis` is defined after the module's `__main__` block. Directly running `crypto_pipeline_stage3.py` can call it before it is defined; importing it through `run_crypto_stage3.py` avoids this order problem.
-5. **Invalid example rolling window.** `run_dynamic_model.py` sets `rolling_window` to `0.25`, but `dynamic_model.py` converts it to an integer. This becomes zero and does not represent a valid rolling research horizon. Use a positive integer such as `12`.
-6. **Synthetic BTC fallback.** If the configured BTC return file is missing, `run_dynamic_model.py` creates random dummy returns. These must never be treated as a real benchmark or reported as empirical performance.
-7. **In-sample selection bias.** Top factors and the “best single factor” are selected using full-sample mean returns. This can materially overstate out-of-sample performance.
-8. **Simplified costs and risk metrics.** Transaction costs are approximate, market impact and liquidity constraints are not modeled, and Sharpe ratios assume a zero risk-free rate.
-9. **API and data-quality dependence.** Coverage, symbol mapping, rate limits, field definitions, and historical revisions depend on the upstream CoinDesk service.
-10. **Unused news API-key argument.** The basic news downloader accepts `api_key`, but its current HTTP request does not send that key. Authenticated access and rate-limit behavior should therefore be verified before large downloads.
-11. **No execution or risk-management layer.** The project generates research signals and backtests; it does not place orders, enforce live limits, or monitor production positions.
-
-## Recommended next improvements
-
-- Add `requirements.txt` or `pyproject.toml` with pinned versions.
-- Move secrets and runtime settings to environment variables or a validated config file.
-- Fix the Stage 3 function-order and reversal-column mismatches.
-- Remove the synthetic benchmark fallback and fail loudly when real BTC data is unavailable.
-- Add data-schema validation and unit tests for factor calculations, temporal alignment, and look-ahead prevention.
-- Replace full-sample factor selection with walk-forward or nested out-of-sample evaluation.
-- Add deterministic caching and metadata for API responses so results can be reproduced.
+- Stage 3 replaces PyBondLab with pandas weekly high-minus-low sorts. Ties break by symbol. Short leg returns are reported before negation. Holdings use the previous Wednesday's signal and volume. Longer holding periods average overlapping vintages. Results can differ from the old library.
+- Dynamic weights use 12 completed weeks, temperature 1, a 25% cap and a 10 percentage-point step limit. Each dollar of absolute factor-weight change costs 5 bps including allocation from cash. This excludes coin turnover within factors, borrowing, slippage and market impact.
+- Top five charts and the best single factor use full-sample rankings. Fixed or current universes introduce selection bias. Short samples cannot establish long-run performance.
+- BTC sentiment positions follow a contrarian rule with one week of lag. Flat or missing changes give zero exposure. Granger summaries use the smallest p-value across lags without a multiple-testing adjustment.
 
 ## License
 

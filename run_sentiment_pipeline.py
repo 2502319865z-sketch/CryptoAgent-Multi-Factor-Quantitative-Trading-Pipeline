@@ -2,6 +2,7 @@
 Run stages 2-4 of the week 9 CoinDesk pipeline.
 Only one CSV is produced: week9/news_clean_data/clean_news_timeseries.csv
 """
+import os
 from pathlib import Path
 import matplotlib as mpl
 import pandas as pd
@@ -31,11 +32,14 @@ if WHITE_BACKGROUND:
 else:
     mpl.pyplot.style.use("dark_background")
 
-def main() -> None:
+def main(btc_history=None, raw_path=None) -> None:
     dirs = build_week_dirs(BASE_DIR)
 
     # locate & load stage-1 CSV
-    candidates = [Path(BASE_DIR)/RAW_FILE, dirs["data_dir"]/RAW_FILE]
+    candidates = [Path(raw_path)] if raw_path else [
+        Path(BASE_DIR)/"news_results"/"news_clean_data"/RAW_FILE,
+        Path(BASE_DIR)/RAW_FILE, dirs["data_dir"]/RAW_FILE
+    ]
     for p in candidates:
         if p.exists():
             raw_path = p
@@ -56,7 +60,10 @@ def main() -> None:
     # Stage 4
     stage4_confusion(sent, dirs)
     
-    btc_history = get_daily_ohlcv2(symbol="BTC", api_key=None)  # your existing call
+    if btc_history is None:
+        btc_history = get_daily_ohlcv2(symbol="BTC", api_key=os.environ["COINDESK_API_KEY"])
+        if btc_history is None:
+            raise RuntimeError("BTC download failed")
 
     strategies = build_btc_sentiment_strategies(
         price_df=btc_history,

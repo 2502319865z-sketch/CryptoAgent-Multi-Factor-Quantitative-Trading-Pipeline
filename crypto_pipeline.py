@@ -9,6 +9,7 @@ Stage 2 :  Derive volume shocks, momentum, volatility, weekly returns,
 from __future__ import annotations
 
 import argparse
+import os
 import logging
 import time
 from pathlib import Path
@@ -79,6 +80,7 @@ def get_top_coins(
             "&groups=ID,BASIC,MKT_CAP"
         )
         resp = requests.get(url, headers=_headers(api_key), timeout=30)
+        resp.raise_for_status()
         data = resp.json()
 
         if "Data" not in data or "LIST" not in data["Data"]:
@@ -109,14 +111,16 @@ def get_daily_ohlcv(
         f"&limit={limit}&aggregate=1&fill=true&apply_mapping=true"
     )
     resp = requests.get(url, headers=_headers(api_key), timeout=30)
+    resp.raise_for_status()
     data = resp.json()
 
-    if data.get("Response") == "Error" or "Data" not in data:
+    if data.get("Response") == "Error" or not data.get("Data"):
         logging.warning("No data for %s: %s", symbol, data.get("Message"))
         return None
 
     df = pd.DataFrame(data["Data"])
     df["date"] = pd.to_datetime(df["TIMESTAMP"], unit="s")
+    df = df.loc[df.date < pd.Timestamp.now(tz="UTC").tz_localize(None).normalize()]
     df = df.rename(
         columns={
             "OPEN": "open",
@@ -154,6 +158,8 @@ def stage1_etl(
     Download OHLCV history for the top coins and return a tidy DataFrame.
     """
     logging.info("Fetching list of top coins …")
+    if not api_key:
+        raise ValueError("Set COINDESK_API_KEY or use demo.py")
     symbols = get_top_coins(api_key, pages, top_limit)
     logging.info("Total symbols collected: %d", len(symbols))
 
@@ -200,16 +206,15 @@ def stage2_feature_engineering(
             csv_path, index_col=["symbol", "date"], parse_dates=["date"]
         )
 
-    # Reset index for easier operations
-    df = tidy_prices.reset_index().sort_values(["symbol", "date"]).copy()
+    df = tidy_prices.reset_index().sort_values(["symbol", "date"]).reset_index(drop=True)
+    if df.duplicated(["symbol", "date"]).any() or (df.close <= 0).any():
+        raise ValueError("Expected unique daily prices and positive closes")
 
     # Volume shocks ---------------------------------------------------------
     for m in [7, 14, 21, 28, 42]:
         rolling_mean = (
             df.groupby("symbol")["usd_volume"]
-            .shift(1)
-            .rolling(m, min_periods=m)
-            .mean()
+            .transform(lambda x: x.shift(1).rolling(m).mean())
         )
         df[f"v_{m}d"] = np.log(df["usd_volume"]) - np.log(rolling_mean)
 
@@ -225,7 +230,7 @@ def stage2_feature_engineering(
         shifted = df.groupby("symbol")["log_return"].shift(7)
         df[f"momentum_{m}"] = (
             np.exp(
-                shifted.rolling(m, min_periods=m).sum()
+                shifted.groupby(df.symbol).transform(lambda x: x.rolling(m).sum())
             )
             - 1.0
         )
@@ -241,19 +246,15 @@ def stage2_feature_engineering(
 
     # ----------------------------------------------------------------------
     # Weekly resample (Wednesday) and returns
-    dfw = (
-        df.set_index("date")
-        .groupby("symbol")
-        .resample("W-WED")
-        .last()
-        .droplevel("symbol")
+    # Keep only actual Wednesday closes. Never label a partial week as complete.
+    dfw = df.loc[df.date.dt.weekday == 2].copy()
+    weekly = dfw.groupby("symbol")
+    dfw["return"] = weekly.close.pct_change(fill_method=None).where(
+        weekly.date.diff() == pd.Timedelta(days=7)
     )
-
-    dfw["return"] = dfw.groupby("symbol")["close"].pct_change()
-    dfw["return"] = np.where(dfw["return"] > 2, 2, dfw["return"])
     dfw['strev_weekly'] = dfw["return"]
 
-    dfw = dfw.reset_index()
+    dfw = dfw.reset_index(drop=True)
 
     # ----------------------------------------------------------------------
     # Remove stable coins and wrapped tokens
@@ -314,7 +315,7 @@ def _parse_args() -> argparse.Namespace:  # pragma: no cover
         prog="crypto_pipeline",
         description="Crypto ETL (Stage 1) and feature engineering (Stage 2)",
     )
-    p.add_argument("--api_key", required=True, help="CryptoCompare API key")
+    p.add_argument("--api_key", default=os.getenv("COINDESK_API_KEY"), help="CoinDesk API key")
     p.add_argument("--pages", type=int, nargs="+", default=[1], help="Pages for top coins")
     p.add_argument("--top_limit", type=int, default=100, help="Coins per page")
     p.add_argument("--history_limit", type=int, default=2000, help="Days of history")

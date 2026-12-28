@@ -29,22 +29,27 @@ def _softmax_rows(df: pd.DataFrame, temperature: float = 1.0) -> pd.DataFrame:
     return W
 
 def _cap_and_normalize(row: pd.Series, w_max: float) -> pd.Series:
-    r = row.clip(lower=0.0, upper=w_max)
-    s = float(r.sum())
-    if not np.isfinite(s) or s <= 0:
-        n = int((~row.isna()).sum())
-        return pd.Series(0 if n == 0 else 1.0 / max(n, 1), index=row.index)
-    return r / s
+    if not 1 / len(row) <= w_max <= 1:
+        raise ValueError("Infeasible cap for number of factors")
+    weights = row / row.sum()
+    free = weights.index
+    for _ in range(len(row)):
+        over = weights.loc[free] > w_max
+        if not over.any():
+            break
+        weights.loc[free[over]] = w_max
+        free = free[~over]
+        if len(free):
+            remaining = 1 - w_max * (len(weights) - len(free))
+            weights.loc[free] = remaining * row.loc[free] / row.loc[free].sum()
+    return weights
 
-def _apply_dw_limit(prev_w: pd.Series, target_w: pd.Series, dw_max: float) -> pd.Series:
-    delta = (target_w - prev_w).clip(lower=-dw_max, upper=dw_max)
-    w_new = prev_w + delta
-    s = float(w_new.sum())
-    if not np.isfinite(s) or s <= 0:
-        n = len(w_new)
-        w_new[:] = 1.0 / max(n, 1)
-        return w_new
-    return w_new / s
+
+def _apply_dw_limit(prev_w, target_w, dw_max):
+    delta = target_w - prev_w
+    largest = delta.abs().max()
+    return prev_w + delta * (dw_max / largest if largest > dw_max else 1.0)
+
 
 def run_dynamic_factor_weighting(
     base_results_dir: str | Path,
@@ -84,18 +89,29 @@ def run_dynamic_factor_weighting(
     logging.info(f"Loaded {len(base_portfolios.columns)} base portfolios ({weighting_scheme}).")
 
     # --- 2) Rolling score (12-week Sharpe-like), with safeguards ---
-    window = int(config.get("rolling_window", 12))
+    window = config.get("rolling_window", 12)
+    if not isinstance(window, int) or not 2 <= window < len(base_portfolios):
+        raise ValueError("rolling_window must be an integer >= 2 and shorter than history")
+    dates = base_portfolios.index
+    if not dates.equals(pd.date_range(dates.min(), periods=len(dates), freq="W-WED")):
+        raise ValueError("Expected consecutive Wednesday factor returns")
+    if not np.isfinite(base_portfolios).all().all():
+        raise ValueError("Non-finite factor returns")
     mean_w = base_portfolios.rolling(window=window, min_periods=window).mean()
     std_w  = base_portfolios.rolling(window=window, min_periods=window).std(ddof=0).replace(0, np.nan)
     score  = mean_w / std_w
 
     # --- 3) Raw weights via softmax ---
     temperature = float(config.get("temperature", 1.0))
-    raw_weights = _softmax_rows(score, temperature=temperature)
+    if temperature <= 0:
+        raise ValueError("temperature must be positive")
+    raw_weights = _softmax_rows(score.fillna(0), temperature=temperature)
 
     # --- 4) Apply path-dependent constraints ---
     cap_w_max = float(config.get("cap_w_max", 0.6))
     dw_max    = float(config.get("change_limit_dw_max", 0.2))
+    if dw_max < 0 or config.get("costs_bps", 20) < 0:
+        raise ValueError("Negative change limit or costs")
     constrained = raw_weights.copy()
 
     # 逐期处理：首行用等权或可选 raw_weights 首行
@@ -111,14 +127,14 @@ def run_dynamic_factor_weighting(
         constrained.iloc[t] = _apply_dw_limit(prev_w=prev, target_w=row, dw_max=dw_max)
 
     # 防前视：t 权重用于 t→t+1 的收益
-    final_weights = constrained.shift(1).dropna()
+    final_weights = constrained.shift(1).iloc[window:]
 
     # --- 5) Combined returns, turnover & costs ---
     aligned_returns = base_portfolios.loc[final_weights.index]
     combo_gross = (final_weights * aligned_returns).sum(axis=1)
 
     turnover = (final_weights - final_weights.shift(1)).abs().sum(axis=1)
-    turnover = turnover.fillna(turnover.iloc[1] if len(turnover) > 1 else 0.0)
+    turnover.iloc[0] = 1.0  # start in cash
 
     bps = float(config.get("costs_bps", 20.0))
     tx_cost = turnover * (bps / 1e4)
@@ -134,7 +150,10 @@ def run_dynamic_factor_weighting(
     btc_df = pd.read_csv(btc_returns_path, index_col="date", parse_dates=True)
     if "ret" not in btc_df.columns:
         raise ValueError(f"{btc_returns_path} must contain a 'ret' column.")
-    btc_return = btc_df.loc[final_weights.index, "ret"].dropna()
+    btc_return = btc_df["ret"].reindex(final_weights.index)
+    if not np.isfinite(btc_return).all():
+        raise ValueError("BTC benchmark missing or invalid for strategy dates")
+    final_weights.to_csv(output_dir / "factor_weights.csv")
 
     results_df = pd.DataFrame({
         "Dynamic_Net": combo_net,
@@ -201,7 +220,7 @@ def run_dynamic_factor_weighting(
         ann_vol = ser.std(ddof=0) * np.sqrt(WEEKS_PER_YEAR)
         sharpe = (ann_ret / ann_vol) if ann_vol > 0 else np.nan
         nav = (1 + ser).cumprod()
-        drawdown = nav / nav.cummax() - 1
+        drawdown = nav / nav.cummax().clip(lower=1) - 1
         max_dd = drawdown.min()
         win_rate = (ser > 0).mean()
         return {

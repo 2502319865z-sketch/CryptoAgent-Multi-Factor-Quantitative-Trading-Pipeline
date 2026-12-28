@@ -72,6 +72,9 @@ def run_granger_tests(df: pd.DataFrame, max_lag: int = 4) -> dict:
     for cause, effect in pairs:
         logging.info("Running Granger test: %s -> %s", cause, effect)
         data = df[[effect, cause]].dropna()      # effect first, cause second
+        if len(data) <= 3 * max_lag + 1 or (data.nunique() < 2).any():
+            results[f"{cause}->{effect}"] = {"summary": f"Skipped {cause}->{effect}: insufficient variation or weeks"}
+            continue
         gtest = grangercausalitytests(data, maxlag=max_lag, verbose=False)
 
         rows = [

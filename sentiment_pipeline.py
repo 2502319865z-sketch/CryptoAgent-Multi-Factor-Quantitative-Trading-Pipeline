@@ -281,6 +281,8 @@ def stage3_sentiment_and_plots(
         .copy()
     )
 
+    if df_final.empty:
+        raise ValueError("No articles survived sentiment filters")
     # labels & rescale
     df_final["sentiment"] = np.where(df_final["compound"] >= thr, "positive", "negative")
     df_final = _rescale(df_final)
@@ -390,6 +392,7 @@ def _heatmap(df: pd.DataFrame, fname: Path) -> None:
     pivot = (
         daily.groupby(["year", "month"])["compound_pct"].mean()
         .unstack(fill_value=np.nan)
+        .reindex(columns=range(1, 13))
         .sort_index(ascending=False)
     )
 
@@ -464,14 +467,14 @@ def stage4_confusion(
     tic = time.time()
     logging.info("Stage 4 – confusion matrix")
 
-    df = df_sent.copy()
+    df = df_sent.dropna(subset=["positive"]).copy()
     df["predicted_positive"] = (df["sentiment"] == "positive").astype(int)
 
     # --------------- helper for safe filenames
     _safe = lambda s: re.sub(r"[^A-Za-z0-9]+", "_", str(s))
 
     # --------------- overall matrix
-    cm = confusion_matrix(df["positive"], df["predicted_positive"])
+    cm = confusion_matrix(df["positive"], df["predicted_positive"], labels=[0, 1])
     plt.figure(figsize=(6, 5))
     sns.heatmap(
         cm, annot=True, fmt="d", cmap="Blues",
@@ -551,7 +554,10 @@ def build_btc_sentiment_strategies(
         [["close"]]
     )
     px_w = px.resample(rule).last().dropna()
-    px_w["ret_btc"] = px_w["close"].pct_change()
+    if rule == "W-WED":
+        px_w = px_w.reindex(pd.date_range(px.index.min(), px.index.max(), freq=rule, name="Date"))
+        px_w["close"] = px["close"].reindex(px_w.index)
+    px_w["ret_btc"] = px_w["close"].pct_change(fill_method=None)
 
     # ------------------------- sentiment --------------------------
     sent_path = dirs["data_dir"] / f"compound_timeseries_{rule}.csv"
@@ -565,7 +571,7 @@ def build_btc_sentiment_strategies(
         .sort_index()
     )
     
-    sent = sent.shift(1)
+    # Apply the signal once, at the next weekly return.
     
     for col in ("Overall", "BTC"):
         if col not in sent.columns:
@@ -578,14 +584,16 @@ def build_btc_sentiment_strategies(
     df["delta_all"] = df["Overall"].diff()   # t – t-1
     df["delta_btc"] = df["BTC"].diff()
 
-    df["pos_all"] = np.where(df["delta_all"] > 0, -1, 1)
-    df["pos_btc"] = np.where(df["delta_btc"] > 0, -1, 1)
+    df["pos_all"] = -np.sign(df["delta_all"]).fillna(0)
+    df["pos_btc"] = -np.sign(df["delta_btc"]).fillna(0)
 
     df["ret_strat_all"] = df["pos_all"].shift() * df["ret_btc"]
     df["ret_strat_btc"] = df["pos_btc"].shift() * df["ret_btc"]
 
     df = df.dropna(subset=["ret_strat_all", "ret_strat_btc"])
 
+    if df.empty:
+        raise ValueError("No overlapping BTC and sentiment weeks")
     # ------------------------- save CSV ---------------------------
     out_csv = dirs["data_dir"] / f"btc_sentiment_strategies_{rule}.csv"
     df.to_csv(out_csv, float_format="%.6f")

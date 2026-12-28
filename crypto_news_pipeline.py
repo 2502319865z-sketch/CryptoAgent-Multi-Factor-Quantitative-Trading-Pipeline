@@ -9,6 +9,8 @@ Stage 4 :  Word-clouds, confusion matrix, compound-score histogram.
 from __future__ import annotations
 
 import argparse
+import os
+from datetime import timezone
 import logging
 import time
 from datetime import datetime
@@ -85,17 +87,19 @@ def fetch_news_range(
     Logs the query date at each step so you can track progress.
     """
     url = "https://data-api.coindesk.com/news/v1/article/list"
+    api_key = api_key or os.getenv("COINDESK_API_KEY")
+    if not api_key:
+        raise ValueError("Set COINDESK_API_KEY for news downloads")
     out: list[pd.DataFrame] = []
 
     while end_dt > start_dt:
-        query_ts  = int(end_dt.timestamp())
+        query_ts  = int(end_dt.replace(tzinfo=timezone.utc).timestamp())
         query_day = end_dt.strftime("%Y-%m-%d")
         logging.info("Requesting articles up to %s (UTC)", query_day)
 
-        resp = requests.get(f"{url}?lang={lang}&to_ts={query_ts}")
-        if not resp.ok:
-            logging.error("Request failed with status %s", resp.status_code)
-            break
+        resp = requests.get(f"{url}?lang={lang}&to_ts={query_ts}",
+                            headers={"authorization": f"Apikey {api_key}"}, timeout=30)
+        resp.raise_for_status()
 
         d = pd.DataFrame(resp.json()["Data"])
         if d.empty:
@@ -103,12 +107,17 @@ def fetch_news_range(
             break
 
         d["date"] = pd.to_datetime(d["PUBLISHED_ON"], unit="s")
-        out.append(d[d["date"] >= start_dt])
+        out.append(d[d["date"].between(start_dt, end_dt)])
 
         # step backward to the day before the earliest article we just received
-        end_dt = datetime.utcfromtimestamp(d["PUBLISHED_ON"].min() - 1)
+        cursor = int(d["PUBLISHED_ON"].min()) - 1
+        if cursor >= query_ts:
+            raise RuntimeError("News pagination stalled")
+        end_dt = datetime.fromtimestamp(cursor, timezone.utc).replace(tzinfo=None)
 
     news = pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+    if "ID" in news:
+        news = news.drop_duplicates("ID")
     logging.info("Fetched %d articles in total", len(news))
     return news
 
@@ -126,6 +135,8 @@ def stage1_load_news(
 
     df = fetch_news_range(api_key, start_dt, end_dt)
 
+    if df.empty:
+        raise ValueError("No articles for requested dates")
     # keep columns / rename like original script
     drop_cols = [
         "GUID",
@@ -262,13 +273,16 @@ def stage4_plots(sent_df: pd.DataFrame, fig_dir: Path) -> None:
 
     wc_args = dict(width=800, height=400, background_color="white")
     for tag, words in [("positive", pos_words), ("negative", neg_words)]:
-        WordCloud(**wc_args).generate(" ".join(words)).to_file(
+        if not words:
+            continue
+        WordCloud(random_state=0, **wc_args).generate(" ".join(words)).to_file(
             str(fig_dir / f"wordcloud_{tag}.png")
         )
 
     # Confusion matrix if ground truth present
     if "positive" in sent_df.columns and sent_df["positive"].notna().any():
-        cm = confusion_matrix(sent_df["positive"], sent_df["sentiment"])
+        sent_df = sent_df.dropna(subset=["positive"])
+        cm = confusion_matrix(sent_df["positive"], sent_df["sentiment"], labels=[0, 1])
         plt.figure(figsize=(6, 5))
         sns.heatmap(
             cm,
@@ -323,7 +337,7 @@ def _parse_args() -> argparse.Namespace:  # pragma: no cover
         prog="news_pipeline",
         description="CoinDesk news sentiment pipeline (Stages 1-4)",
     )
-    p.add_argument("--api_key", default=None, help="CoinDesk API key (optional)")
+    p.add_argument("--api_key", default=None, help="CoinDesk API key or COINDESK_API_KEY")
     p.add_argument("--start_dt", default="2025-01-01", help="YYYY-MM-DD (UTC)")
     p.add_argument("--end_dt", default="2025-01-06", help="YYYY-MM-DD (UTC)")
     p.add_argument("--base_dir", default=".", help="Folder where results go")

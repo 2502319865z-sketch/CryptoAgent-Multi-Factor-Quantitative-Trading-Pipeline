@@ -2,6 +2,7 @@
 Execute Stages 1-4 of the CoinDesk news sentiment pipeline.
 """
 
+import os
 from datetime import datetime
 from crypto_news_pipeline import (
     stage1_load_news,
@@ -14,7 +15,7 @@ from crypto_news_pipeline import (
 # ---------------------------------------------------------------------------
 # User-adjustable constants
 # ---------------------------------------------------------------------------
-API_KEY   = None                # optional – CoinDesk still allows public calls
+API_KEY = os.getenv("COINDESK_API_KEY")
 START_DT  = datetime(2025, 1, 1)
 END_DT    = datetime(2025, 1, 10)
 BASE_DIR  = "."                 # current working directory 
