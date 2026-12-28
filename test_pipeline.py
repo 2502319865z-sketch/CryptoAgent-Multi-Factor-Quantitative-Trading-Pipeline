@@ -69,6 +69,21 @@ def test_dynamic(tmp_path):
     np.testing.assert_allclose(result.Dynamic_Gross,
                                (weights.values * factors.iloc[12:].values).sum(axis=1))
     assert (result.Dynamic_Net <= result.Dynamic_Gross).all()
+    costs = pd.read_csv(tmp_path / "turnover_costs.csv", index_col=0)
+    np.testing.assert_allclose(result.Dynamic_Gross - result.Dynamic_Net, costs.cost)
+    assert costs.turnover.iloc[0] == 1
+    leader = pd.read_csv(tmp_path / "selected_factor.csv", index_col=0)
+    assert int(leader.factor.iloc[0]) == factors.iloc[:12].mean().argmax()
+
+    # Change the last realised return. Even that week's positions must be unchanged.
+    factors.iloc[-1, 0] = 100
+    factors.to_csv(tmp_path / "ls_returns.csv")
+    run_dynamic_factor_weighting(*args, config)
+    pd.testing.assert_frame_equal(weights, pd.read_csv(tmp_path / "factor_weights.csv", index_col=0))
+    pd.testing.assert_frame_equal(leader, pd.read_csv(tmp_path / "selected_factor.csv", index_col=0))
+    rerun = pd.read_csv(tmp_path / "dynamic_strategy_returns.csv", index_col=0)
+    pd.testing.assert_frame_equal(result.iloc[:-1], rerun.iloc[:-1])
+    assert result.Dynamic_Gross.iloc[-1] != rerun.Dynamic_Gross.iloc[-1]
 
 
 def test_sentiment_lag(tmp_path):
@@ -98,3 +113,14 @@ def test_news_request(monkeypatch):
     monkeypatch.setattr(news.requests, "get", get)
     articles = news.fetch_news_range("test", datetime(2024, 1, 1), datetime(2024, 1, 2))
     assert articles.ID.tolist() == [1]
+
+
+def test_future_prices_do_not_rewrite_features():
+    dates = pd.date_range("2024-01-01", periods=150)
+    prices = pd.DataFrame({
+        "symbol": "BTC", "date": dates, "close": np.arange(150) + 100,
+        "usd_volume": np.arange(150) + 1000,
+    }).set_index(["symbol", "date"])
+    full = stage2_feature_engineering(prices)
+    prefix = stage2_feature_engineering(prices.iloc[:119])
+    pd.testing.assert_frame_equal(prefix, full.iloc[:len(prefix)])

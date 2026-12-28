@@ -13,7 +13,7 @@ SYMBOLS = "BTC ETH LTC BCH SOL LINK ADA AVAX DOGE DOT".split()
 DAYS = pd.date_range("2024-01-01", "2024-10-01")
 
 
-def download(cache, offline):
+def download(cache, offline, days=DAYS):
     cache.mkdir(exist_ok=True, parents=True)
     prices = []
     for symbol in SYMBOLS:
@@ -27,7 +27,8 @@ def download(cache, offline):
             for attempt in range(3):
                 try:
                     response = requests.get(url, params={
-                        "granularity": 86400, "start": "2024-01-01", "end": "2024-10-01"
+                        "granularity": 86400, "start": str(days[0].date()),
+                        "end": str(days[-1].date())
                     }, timeout=30)
                     response.raise_for_status()
                     break
@@ -39,11 +40,11 @@ def download(cache, offline):
                 "date", "low", "high", "open", "close", "btc_volume"
             ])
             df["date"] = pd.to_datetime(df.date, unit="s")
-            df = df[df.date.isin(DAYS)].sort_values("date")
+            df = df[df.date.isin(days)].sort_values("date")
             df["symbol"] = symbol
             # Coinbase reports base units. Approximate dollar volume at the close.
             df["usd_volume"] = df.btc_volume * df.close
-        if (not pd.DatetimeIndex(df.date).equals(DAYS) or not df.symbol.eq(symbol).all()
+        if (not pd.DatetimeIndex(df.date).equals(days) or not df.symbol.eq(symbol).all()
                 or not np.isfinite(df[["close", "usd_volume"]]).all().all()
                 or (df[["close", "usd_volume"]] <= 0).any().any()):
             raise ValueError(f"Invalid or incomplete {symbol} candles in {path}")
@@ -51,6 +52,17 @@ def download(cache, offline):
             df.to_csv(path, index=False)
         prices.append(df)
     return pd.concat(prices).set_index(["symbol", "date"]).sort_index()
+
+
+def extended_prices(offline):
+    """Use consecutive non-overlapping chunks below Coinbase's 300-bar limit."""
+    days = pd.date_range("2023-01-01", "2025-12-31")
+    frames = []
+    for start in range(0, len(days), 275):
+        chunk = days[start:start + 275]
+        cache = Path("demo_cache") / f"{chunk[0].date()}_{chunk[-1].date()}"
+        frames.append(download(cache, offline, chunk))
+    return pd.concat(frames).sort_index()
 
 
 def sample_news():
@@ -68,19 +80,21 @@ def sample_news():
     return pd.DataFrame(rows, columns=["date", "title", "body", "keywords"])
 
 
-def run(prices):
+def run(prices, market_only=False):
     import crypto_pipeline as market
     from run_crypto_stage3 import main as portfolios
     from run_dynamic_model import main as dynamic
-    import crypto_news_pipeline as news
-    from run_sentiment_pipeline import main as sentiment
-    from run_news_pipeline import main as diagnostics
-
     data = market.build_week_dirs("week5_crypto")
     prices.to_csv(data / "stage_1_crypto_data.csv")
     market.stage2_feature_engineering(prices, data_dir=data)
     portfolios()
     dynamic()
+
+    if market_only:
+        return
+    import crypto_news_pipeline as news
+    from run_sentiment_pipeline import main as sentiment
+    from run_news_pipeline import main as diagnostics
 
     print("SYNTHETIC news fixture: diagnostics are for pipeline testing only.")
     dirs = news.build_week_dirs()
@@ -98,11 +112,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--prices-only", action="store_true")
+    parser.add_argument("--extended", action="store_true", help="2023-2025 markets only")
     args = parser.parse_args()
-    prices = download(Path("demo_cache/coinbase_2024"), args.offline)
+    prices = (extended_prices(args.offline) if args.extended else
+              download(Path("demo_cache/coinbase_2024"), args.offline))
     if not args.prices_only:
-        output = Path("demo_output")
+        output = Path("demo_output_extended" if args.extended else "demo_output")
         output.mkdir(exist_ok=True)
         os.chdir(output)
-        run(prices)
-        print("Finished in demo_output. All news results use synthetic test text.")
+        run(prices, market_only=args.extended)
+        print(f"Finished in {output}")

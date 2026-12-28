@@ -108,6 +108,23 @@ warm-up. The 52-week rolling chart requires more history.
 `demo_output/results/` and `demo_output/causality/` test the NLP and diagnostics
 code only. Exclude them from empirical results. The web prototype is separate.
 
+## Extended historical replay
+
+Run `python demo.py --extended` for the same ten assets over 2023–2025.
+After caching, rerun with `python demo.py --extended --offline`.
+This market-only workflow writes to `demo_output_extended/`. In the verified
+run, 10,960 daily candles yielded 130 evaluation weeks (2023-07-12 through
+2025-12-31) after feature and allocation warm-up.
+
+For each Wednesday return, the dynamic allocation and single-factor comparator
+use data through the preceding Wednesday. The comparator holds the factor
+with the highest arithmetic mean over the previous 12 weeks. Its gross return
+column is now `RollingLeader_Gross`, replacing `BestSingleFactor_InSample`.
+Inspect `selected_factor.csv` for the weekly choice and `turnover_costs.csv`
+for the dynamic allocation's weight changes and costs, in decimal units.
+Only Dynamic_Net includes this allocation fee. All comparison series are gross.
+The historical replay uses a fixed asset list and is not an independent holdout.
+
 ## Optional CoinDesk runs
 
 Set `COINDESK_API_KEY` in your environment for authenticated downloads.
@@ -184,7 +201,7 @@ The model:
 4. applies a maximum weight and a maximum period-to-period weight change;
 5. shifts weights by one period to reduce look-ahead in realized returns;
 6. subtracts turnover-based transaction costs; and
-7. compares the result with an equal-weight baseline, an in-sample best factor, and BTC.
+7. compares the result with an equal-weight baseline, a rolling single-factor leader, and BTC.
 
 Outputs are written under `week5_crypto/stage3_output/dynamic_model_output/`:
 
@@ -290,7 +307,7 @@ python crypto_pipeline_stage3.py \
 
 - Stage 3 replaces PyBondLab with pandas weekly high-minus-low sorts. Ties break by symbol. Short leg returns are reported before negation. Holdings use the previous Wednesday's signal and volume. Longer holding periods average overlapping vintages. Results can differ from the old library.
 - Dynamic weights use 12 completed weeks, temperature 1, a 25% cap and a 10 percentage-point step limit. Each dollar of absolute factor-weight change costs 5 bps including allocation from cash. This excludes coin turnover within factors, borrowing, slippage and market impact.
-- Top five charts and the best single factor use full-sample rankings. Fixed or current universes introduce selection bias. Short samples cannot establish long-run performance.
+- Top five charts use full-sample rankings. Fixed or current universes introduce selection bias. Short samples cannot establish long-run performance.
 - BTC sentiment positions follow a contrarian rule with one week of lag. Flat or missing changes give zero exposure. Granger summaries use the smallest p-value across lags without a multiple-testing adjustment.
 
 ## License

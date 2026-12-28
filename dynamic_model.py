@@ -143,9 +143,11 @@ def run_dynamic_factor_weighting(
     # --- 6) Baselines ---
     ew_baseline = base_portfolios.loc[final_weights.index].mean(axis=1)
 
-    best_name = base_portfolios.mean().idxmax()
-    best_single = base_portfolios.loc[final_weights.index, best_name]
-    logging.info(f"Best single factor (in-sample): {best_name}")
+    # Select each week using only the last completed window.
+    leaders = mean_w.shift(1).loc[final_weights.index].idxmax(axis=1)
+    leader_returns = aligned_returns.to_numpy()[
+        np.arange(len(leaders)), aligned_returns.columns.get_indexer(leaders)
+    ]
 
     btc_df = pd.read_csv(btc_returns_path, index_col="date", parse_dates=True)
     if "ret" not in btc_df.columns:
@@ -155,11 +157,16 @@ def run_dynamic_factor_weighting(
         raise ValueError("BTC benchmark missing or invalid for strategy dates")
     final_weights.to_csv(output_dir / "factor_weights.csv")
 
+    leaders.to_csv(output_dir / "selected_factor.csv", header=["factor"])
+    pd.DataFrame({
+        "turnover": turnover,
+        "cost": tx_cost,
+    }).to_csv(output_dir / "turnover_costs.csv")
     results_df = pd.DataFrame({
         "Dynamic_Net": combo_net,
         "Dynamic_Gross": combo_gross,
         "EqualWeight_Baseline": ew_baseline,
-        "BestSingleFactor_InSample": best_single,
+        "RollingLeader_Gross": leader_returns,
         "BTC_Benchmark": btc_return,
     }).dropna()
 
@@ -172,7 +179,7 @@ def run_dynamic_factor_weighting(
     cum_nav = (1 + results_df).cumprod()
     cum_nav["Dynamic_Net"].plot(label="Dynamic Strategy (Net)", linewidth=2.5)
     cum_nav["EqualWeight_Baseline"].plot(label="Equal-Weight Baseline", linestyle="--")
-    cum_nav["BestSingleFactor_InSample"].plot(label=f"Best Single Factor ({best_name})", linestyle=":")
+    cum_nav["RollingLeader_Gross"].plot(label="Trailing mean leader (gross)", linestyle=":")
     cum_nav["BTC_Benchmark"].plot(label="BTC Benchmark", linestyle="-.", color="grey")
     plt.title("Dynamic Strategy vs. Baselines - Cumulative NAV")
     plt.ylabel("NAV")
