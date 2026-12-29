@@ -56,7 +56,8 @@ def held_out(frame, source):
 def evaluate_test(cache, frame, source, view, out, *, selected=False, device="auto", batch_size=64):
     train, val, test = held_out(frame, source)
     previous = pd.concat([train, val], ignore_index=True)
-    inputs = test.drop(columns=["target", "market_direction"], errors="ignore")
+    inputs = test.drop(columns=["target", "market_direction", "direction_votes", "vote_margin",
+                               "unanimous"], errors="ignore")
     preds = standard_predictions(inputs)
     probabilities = {"finbert": inputs[P_COLS].to_numpy()}
     info = dict(

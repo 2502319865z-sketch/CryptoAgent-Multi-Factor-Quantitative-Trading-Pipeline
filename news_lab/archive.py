@@ -17,6 +17,7 @@ from .experiment import save_json
 from .inference import atomic_parquet, common_options, load_and_score, score
 from .resources import COINDESK_REV, MODEL_REV, digest, prepare
 from .scoring import BASELINES, P_COLS, standard_predictions
+from .transfer import TUNED, TUNED_COLS, score_later, transfer_window
 
 MODELS = (*BASELINES, "phrase_vader")
 RULE = "W-WED"
@@ -76,8 +77,17 @@ def weekly_indices(daily):
     return weekly.loc[complete]
 
 
-def archive_summary(frame, models=MODELS):
+def archive_predictions(frame):
     predictions = standard_predictions(frame)
+    if TUNED in frame:
+        from .experiment import checked_probabilities
+        probabilities = checked_probabilities(frame[TUNED_COLS], len(frame))
+        predictions[TUNED] = probabilities.argmax(axis=1)
+    return predictions
+
+
+def archive_summary(frame, models=MODELS):
+    predictions = archive_predictions(frame)
     rows, paired = [], []
     by_year = frame.timestamp.dt.year
     for period in ["all", *sorted(by_year.unique())]:
@@ -90,9 +100,10 @@ def archive_summary(frame, models=MODELS):
                              positive=counts[2], sources=selected.source.nunique()))
         for a, b in combinations(models, 2):
             equal = predictions[a][mask] == predictions[b][mask]
+            variable = selected[a].nunique() > 1 and selected[b].nunique() > 1
             paired.append(dict(period=period, first=a, second=b, n=len(selected),
                                changed_labels=int((~equal).sum()), agreement=equal.mean(),
-                               score_correlation=selected[a].corr(selected[b])))
+                               score_correlation=selected[a].corr(selected[b]) if variable else np.nan))
     return pd.DataFrame(rows), pd.DataFrame(paired)
 
 
@@ -101,14 +112,18 @@ def write_series(frame, output):
     output.mkdir(parents=True, exist_ok=True)
     cols = ["id", "timestamp", "source", "btc_title", *MODELS, *P_COLS, "phrase_hit",
             "tokens", "truncated"]
+    predictions = archive_predictions(frame)
+    if TUNED in predictions:
+        cols.extend([TUNED, *TUNED_COLS])
     scores = frame[cols].copy()
-    for name, labels in standard_predictions(frame).items():
+    for name, labels in predictions.items():
         scores[name + "_class"] = labels
     atomic_parquet(scores, output / "scores.parquet")
-    totals, agreement = archive_summary(frame)
+    models = (*MODELS, TUNED) if TUNED in predictions else MODELS
+    totals, agreement = archive_summary(frame, models)
     totals.to_csv(output / "distributions.csv", index=False)
     agreement.to_csv(output / "agreement.csv", index=False)
-    for model in MODELS:
+    for model in models:
         path = output / model
         path.mkdir(parents=True, exist_ok=True)
         daily = daily_indices(frame, model)
@@ -140,7 +155,7 @@ def cost_panel(weekly, basis_points=10):
     return table
 
 
-def market_replay(output, offline, basis_points=10):
+def market_replay(output, offline, basis_points=10, *, models=MODELS):
     """Check interoperability with the project's legacy strategy and diagnostics."""
     os.environ.setdefault("MPLBACKEND", "Agg")
     from demo import extended_prices
@@ -152,7 +167,7 @@ def market_replay(output, offline, basis_points=10):
     if not price.index.equals(pd.date_range(MARKET_START, MARKET_END)):
         raise ValueError("Incomplete BTC price history")
     rows = []
-    for model in MODELS:
+    for model in models:
         path = output / model
         strategies = build_btc_sentiment_strategies(price, {"data_dir": path, "fig_dir": path})
         merged = load_and_merge_sentiment_returns(path).set_index("date")
@@ -185,8 +200,16 @@ def main():
     parser.add_argument("--input", type=Path, help="Local CSV with title and date or timestamp")
     parser.add_argument("--output", type=Path, default=Path("news_output"))
     parser.add_argument("--market", action="store_true", help="Also run the 2023–2024 BTC replay")
+    parser.add_argument("--tuned", action="store_true",
+                        help="Add the selected CryptoLin ensemble for later headlines")
+    parser.add_argument("--selection", type=Path, help="Path to an existing CryptoLin selection.json")
     parser.add_argument("--cost-bps", type=float, default=10.)
     args = parser.parse_args()
+    if args.selection and not args.tuned:
+        parser.error("--selection requires --tuned")
+    selection = args.selection or args.output / "trained" / "cryptolin" / "title" / "selection.json"
+    if args.tuned and not selection.is_file():
+        parser.error("Run the CryptoLin sweep and --stage select --with-training first")
     common = dict(device=args.device, batch_size=args.batch_size, refresh=args.refresh)
     if args.input is None:
         source = "coindesk"
@@ -201,6 +224,13 @@ def main():
         source += "-" + digest(raw)[:12]
         frame = score(load_local(raw), source, "title", args.cache, **common)
         output = args.output / source
+    models = MODELS
+    if args.tuned:
+        if args.input is None:
+            frame = transfer_window(frame)
+        output = output.with_name(output.name + "-tuned")
+        frame = score_later(frame, args.cache, selection, **common)
+        models = (*MODELS, TUNED)
     totals, agreement = write_series(frame, output)
     info = dict(source=source, sha256=digest(raw), model=MODEL_REV,
                 revision=COINDESK_REV if args.input is None else None, n=len(frame),
@@ -209,11 +239,13 @@ def main():
                 phrase_hits=int(frame.phrase_hit.sum()),
                 phrase_score_changes=int(frame.phrase_vader.ne(frame.custom_vader).sum()),
                 buffer_days=1, neutral=0, negative=1, positive=2)
+    if args.tuned:
+        info["selection"] = digest(selection)
     save_json(output / "manifest.json", info)
     print(totals.loc[totals.period == "all"].to_string(index=False))
     print(agreement.loc[agreement.period == "all"].round(4).to_string(index=False))
     if args.market:
-        print(market_replay(output, args.offline, args.cost_bps).round(4).to_string(index=False))
+        print(market_replay(output, args.offline, args.cost_bps, models=models).round(4).to_string(index=False))
     print(f"Results in {output}")
 
 

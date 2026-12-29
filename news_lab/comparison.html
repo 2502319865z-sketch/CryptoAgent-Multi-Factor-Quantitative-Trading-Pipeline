@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>CryptoAgent · News benchmark</title>
+<style>
+:root{--bg:#f4f6f6;--paper:#fff;--ink:#152d36;--muted:#506572;--teal:#006d60;--accent:#008574;--tint:#e5f3ef;--line:#d9e3e4;--base:#748d9d;--warn:#985516;--warm:#fff1df;--zero:#eff3f4}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c23;--paper:#152730;--ink:#e7f0f3;--muted:#b0c1c8;--teal:#7de4ca;--accent:#4fc6ac;--tint:#17443f;--line:#32484f;--base:#839ca9;--warn:#f9c27f;--warm:#463527;--zero:#263941}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1190px;padding:0 36px 44px;margin:auto}h1,h2,p{margin:0}a{color:var(--teal);text-underline-offset:4px}button,select{font:inherit;color:inherit;cursor:pointer}button{border:0;background:none}select{border:1px solid var(--line);background:var(--paper);border-radius:7px;padding:7px 24px 7px 10px;max-width:100%}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+header,.controls,.pair,.brand,.menu,.foot,.panel-head,.delta-label{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:24px 0 19px;border-bottom:1px solid var(--line)}.brand{justify-content:flex-start;font-size:19px;font-weight:750;letter-spacing:-.5px}.brand svg{color:var(--teal)}.label{font-size:12px;letter-spacing:.11em;font-weight:650;color:var(--muted)}.brand .label{border-left:1px solid var(--line);padding-left:14px;margin-left:4px}
+.menu button{font-weight:550;border:1px solid var(--line);padding:7px 16px;border-radius:8px;background:var(--paper)}.menu a{font-size:14px}
+.intro{padding:34px 0 23px}h1{font-size:clamp(27px,3.5vw,39px);font-weight:700;line-height:1.24;letter-spacing:-.035em}.intro p{margin-top:12px;color:var(--muted);max-width:930px}
+.tabs{display:flex;gap:4px;background:var(--zero);padding:4px;border-radius:10px}.tabs button{border-radius:7px;padding:8px 16px;color:var(--muted);font-weight:600}.tabs [aria-pressed=true]{color:var(--teal);background:var(--paper);box-shadow:0 1px 3px #00000014}.sample{font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:18px;margin-top:19px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+h2{font-size:19px;font-weight:670;line-height:1.35;letter-spacing:-.02em}.small{font-size:13px;color:var(--muted)}.panel-head{margin-bottom:18px;align-items:flex-start}.panel-head .small{margin-top:6px}
+.rows{display:grid;gap:6px}.model{display:grid;width:100%;align-items:center;gap:14px;grid-template-columns:143px minmax(70px,1fr) 53px;text-align:left;padding:14px 12px;border-radius:9px;font-weight:550}.model:hover{background:var(--zero)}.model[aria-pressed=true]{background:var(--tint);color:var(--teal);font-weight:700}.model b{text-align:right;font-size:17px;line-height:1.2}.track{position:relative;height:13px;border-radius:3px;background:var(--zero)}.bar{display:block;height:100%;border-radius:3px;background:var(--base)}.model[aria-pressed=true] .bar{background:var(--accent)}.interval{position:absolute;height:2px;top:calc(50% - 1px);background:var(--ink)}.interval:before,.interval:after{content:"";display:block;position:absolute;height:9px;width:1.5px;top:-3.5px;background:var(--ink)}.interval:after{right:0}
+.scale{display:flex;justify-content:space-between;margin:7px 79px 0 169px;font-size:11px;color:var(--muted)}.scale span:first-child{transform:translateX(-50%)}.scale span:last-child{transform:translateX(50%)}.legend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:14px;border-top:1px solid var(--line);margin-top:18px}.legend .small{display:flex;gap:7px;align-items:center}.tick{position:relative;width:18px;height:2px;background:var(--ink)}
+.matrix-title{font-size:13px;color:var(--muted);margin-bottom:6px;text-align:right}.matrix{border-collapse:separate;border-spacing:5px;width:100%;table-layout:fixed}.matrix th{font-size:13px;font-weight:550;text-align:center;overflow-wrap:anywhere;color:var(--muted)}.matrix th:first-child{text-align:left;width:23%}.matrix td{height:61px;text-align:center;border-radius:6px;font-weight:650;font-size:18px;background:var(--zero)}.matrix td.hit{color:var(--teal);background:var(--tint)}.matrix td.miss{color:var(--warn);background:var(--warm)}.matrix td small{display:block;font-weight:400;font-size:11px;line-height:1.35}
+.detail{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}.detail strong{color:var(--warn)}.result{font-size:14px;color:var(--teal);font-weight:600}.pair{margin-top:18px;align-items:stretch;gap:18px}.pair>div{flex:1 1 255px}.pair>div+div{border-left:1px solid var(--line);padding-left:25px}.delta-label{justify-content:flex-start;font-size:14px;color:var(--muted);gap:9px}.delta{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0 4px}.delta strong{font-weight:690;font-size:30px;letter-spacing:-.04em;color:var(--teal)}.delta strong.down{color:var(--warn)}.pair-title{font-weight:650;line-height:1.45}.pair p{font-size:14px;margin-top:7px}
+details{margin:18px 0;border-top:1px solid var(--line);padding:15px 0 0;color:var(--muted);font-size:14px}summary{cursor:pointer;color:var(--ink);font-weight:600}details p{padding:10px 0 0;max-width:980px}.foot{font-size:12px;color:var(--muted);margin-top:24px}.foot div{display:flex;flex-wrap:wrap;gap:16px}
+@media(max-width:950px){.grid{grid-template-columns:minmax(0,1fr)}.model{grid-template-columns:145px minmax(50px,1fr) 52px}.pair>div+div{padding-left:18px}.panel{padding:19px}.matrix td{height:55px}}
+@media(max-width:680px){main{padding:0 14px 34px}header{padding:15px 0}.brand{font-size:17px}.brand .label,.menu a{display:none}.menu button{padding:7px 11px}.intro{padding:24px 0 18px}.intro p{font-size:14px}.panel{padding:16px 13px}.tabs{width:100%}.tabs button{flex:1 1 0;padding:8px 3px;font-size:14px;min-height:42px}.controls{gap:10px}.sample{font-size:13px}.grid{margin-top:13px;gap:13px}.model{grid-template-columns:111px minmax(30px,1fr) 45px;gap:8px;padding:12px 7px;font-size:13px;min-height:50px}.model b{font-size:15px}.scale{margin:6px 60px 0 126px}.panel-head{margin-bottom:12px;gap:6px}.pair{margin-top:13px;gap:14px}.pair>div+div{padding:14px 0 0;border-top:1px solid var(--line);border-left:0}.pair>div{flex-basis:100%}.matrix{border-spacing:3px}.matrix th{font-size:12px}.matrix td{font-size:17px}.foot{gap:8px}.matrix td small{font-size:11px}.delta strong{font-size:27px}.legend{gap:6px}.small{font-size:12px}select{min-height:44px;font-size:16px}}
+@media(max-width:365px){.scale span:nth-child(even){display:none}.sample{font-size:12px}.delta{gap:3px}}
+@media print{.menu,.tabs,summary{display:none}main{max-width:none;padding:0}body{background:white;color:#142731}.grid{grid-template-columns:1.2fr 1fr}.panel{break-inside:avoid;padding:12px}.model{grid-template-columns:115px 1fr 40px;gap:6px;padding:9px 5px;font-size:12px}.scale{display:none}.panel,.bar,.track,.hit,.miss{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">
+  <svg width="28" height="28" viewBox="0 0 30 30" fill="none" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="8" fill="currentColor"/><path d="M7 18.5 12 13l4 3.5 7-8M8 23h14" stroke="var(--paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.15"/></svg>
+  CryptoAgent <span class="label">NEWS RESEARCH</span>
+ </div>
+ <div class="menu"><a id="repo" href="https://github.com/2502319865z-sketch/CryptoAgent-Multi-Factor-Quantitative-Trading-Pipeline/blob/v2-development/docs/news_benchmark.md" rel="noreferrer" target="_blank">GitHub ↗</a>
+ <button id="lang" type="button">English</button></div>
+</header>
+<section class="intro"><h1 id="title"></h1><p id="intro"></p></section>
+<div class="controls"><div class="tabs" id="tabs" role="group"><button type="button" id="human"></button><button type="button" id="community"></button></div><p id="sample" class="sample"></p></div>
+<div class="grid">
+ <section class="panel">
+  <div class="panel-head"><div><h2 id="scoretitle"></h2><p id="hint" class="small"></p></div></div>
+  <div id="rows" class="rows" role="group"></div>
+  <div class="scale" aria-hidden="true"><span>0</span><span>0.2</span><span>0.4</span><span>0.6</span><span>0.8</span></div>
+  <div class="legend"><div class="small"><span class="tick"></span><span id="interval"></span></div><span class="small" id="val"></span></div>
+ </section>
+ <section class="panel" aria-live="polite">
+  <div class="panel-head"><div><h2 id="model"></h2><p class="small" id="hit"></p></div><div class="result" id="accuracy"></div></div>
+  <div class="matrix-title" id="axes"></div><table class="matrix" id="matrix"></table>
+  <div id="detail" class="detail"></div>
+ </section>
+</div>
+<section class="panel pair">
+ <div><div class="delta-label"><label id="compare" for="reference"></label><select id="reference"></select></div>
+ <div class="delta" aria-live="polite"><strong id="delta"></strong><span id="ci" class="small"></span></div><div class="small" id="changes"></div></div>
+ <div><div id="pairtitle" class="pair-title"></div><p id="pairtext"></p><p class="small" id="caution"></p></div>
+</section>
+<details id="notes"><summary id="method"></summary><p id="method1"></p><p id="method2"></p></details>
+<footer class="foot"><span id="stamp"></span><div><a id="dataset" href="https://github.com/manoelgadi/CryptoLin" target="_blank" rel="noreferrer">CryptoLin ↗</a><a href="https://huggingface.co/datasets/ExponentialScience/DLT-Sentiment-News" rel="noreferrer" target="_blank">DLT-Sentiment-News ↗</a><a id="sources" href="https://github.com/2502319865z-sketch/CryptoAgent-Multi-Factor-Quantitative-Trading-Pipeline/tree/v2-development/docs/benchmark" rel="noreferrer" target="_blank"></a></div></footer>
+</main>
+<script id="benchmark" type="application/json">{{BENCHMARK_DATA}}</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId("benchmark").textContent);
+const fmt = n => n.toLocaleString("en-US");
+const signed = (x,d=3) => (x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(d);
+const pct = n => (n*100).toFixed(1)+"%";
+const set = (id,text) => byId(id).textContent=text;
+let zh=true, task="cryptolin", selected=4, reference=1;
+const text = (cn,en) => zh ? cn : en;
+function render(){
+ const human=task==="cryptolin", d=data[task], model=d.models[selected], n=fmt(model.n);
+ const names=["VADER","Custom VADER","FinBERT","TF-IDF + LR",text("微调 FinBERT","Tuned FinBERT")];
+ const classes=human?text(["负面","中性","正面"],["Negative","Neutral","Positive"]):text(["看跌","中性","看涨"],["Bearish","Neutral","Bullish"]);
+ document.documentElement.lang=zh?"zh-CN":"en";
+ set("lang",text("English","中文"));
+ set("title",text("哪种模型更懂加密货币新闻？","Which model reads crypto news best?"));
+ set("intro",human?text("用三位标注者的共识判断标题情绪。微调 FinBERT 的 Macro-F1 最高，中性标题仍然容易被判成正面。","Human consensus on headline tone. Tuned FinBERT leads on macro-F1, with neutral headlines often misread as positive."):text("用读者投票形成的市场方向标签做评测。微调 FinBERT 略高于逻辑回归，原版 FinBERT 与 VADER 的差距很小。","Market direction inferred from reader votes. Tuned FinBERT edges out logistic regression, while pretrained FinBERT scores close to VADER."));
+ set("human",text("人工情绪","Human tone"));set("community",text("社区方向","Reader direction"));
+ byId("tabs").setAttribute("aria-label",text("评测任务","Evaluation task"));
+ byId("human").setAttribute("aria-pressed",human);byId("community").setAttribute("aria-pressed",!human);
+ const dates=human?"2021.10.01 – 2022.01.25":"2024.07.01 – 2025.05.23";
+ set("sample",text(n+" 条测试标题",n+" test headlines")+"  ·  "+dates);
+ set("scoretitle",text("留出测试  ·  Macro-F1","Test macro-F1"));
+ set("hint",text("点选模型查看分类明细。三类等权，分数越高越好。","Select a model to inspect its predictions. Higher is better."));
+ set("interval",text("95% 按周重采样区间","95% weekly bootstrap interval"));
+ set("val",text("所选模型验证集 F1 ","Validation F1 ")+model.validation_f1.toFixed(3));
+ const rows=byId("rows");rows.replaceChildren();rows.setAttribute("aria-label",text("选择模型","Select model"));
+ d.models.forEach((m,i)=>{
+   const btn=document.createElement("button");btn.className="model";btn.type="button";
+   btn.setAttribute("aria-pressed",i===selected);btn.setAttribute("aria-label",names[i]+" "+m.macro_f1.toFixed(3)+" ["+m.f1_low.toFixed(3)+", "+m.f1_high.toFixed(3)+"]");
+   const label=document.createElement("span");label.textContent=names[i];btn.append(label);
+   const track=document.createElement("span");track.className="track";
+   const bar=document.createElement("span");bar.className="bar";bar.style.width=(m.macro_f1*125)+"%";track.append(bar);
+   const bounds=document.createElement("span");bounds.className="interval";bounds.style.left=(m.f1_low*125)+"%";bounds.style.width=((m.f1_high-m.f1_low)*125)+"%";track.append(bounds);btn.append(track);
+   const val=document.createElement("b");val.textContent=m.macro_f1.toFixed(3);btn.append(val);
+   btn.onclick=()=>{if(reference===i)reference=selected;selected=i;render();byId("rows").children[i].focus({preventScroll:true})};
+   rows.append(btn)
+ });
+ set("model",names[selected]);set("hit",text("判对 "+fmt(model.correct)+" / "+n+" 条",fmt(model.correct)+" of "+n+" correct"));
+ set("accuracy",text("准确率 ","Accuracy ")+pct(model.accuracy));
+ set("axes",text("行是参考标签，列是模型预测","Reference rows · Predicted columns"));
+ const mat=byId("matrix");mat.replaceChildren();mat.setAttribute("aria-label",text("混淆矩阵","Confusion matrix"));
+ const heading=mat.createTHead().insertRow();
+ ["",...classes].forEach(s=>{const th=document.createElement("th");th.scope="col";th.textContent=s;heading.append(th)});
+ const body=mat.createTBody();let a=0,b=1;
+ model.matrix.forEach((row,i)=>row.forEach((v,j)=>{if(i!==j && v>model.matrix[a][b]){a=i;b=j}}));
+ model.matrix.forEach((row,i)=>{
+    const r=body.insertRow();const th=document.createElement("th");th.scope="row";th.textContent=classes[i];r.append(th);
+    const total=row.reduce((s,v)=>s+v,0);
+    row.forEach((v,j)=>{const td=r.insertCell();td.className=i===j?"hit":i===a&&j===b?"miss":"";td.textContent=fmt(v);
+    const share=document.createElement("small");share.textContent=pct(v/total);td.append(share)})
+ });
+ const detail=byId("detail");detail.replaceChildren();const bold=document.createElement("strong");
+ bold.textContent=text("最常见误判","Most frequent error");detail.append(bold,"  ·  ",classes[a]," → ",classes[b],"  ·  ",fmt(model.matrix[a][b]),text(" 条"," items"));
+ const menu=byId("reference");menu.replaceChildren();
+ names.forEach((s,i)=>{if(i!==selected)menu.add(new Option(s,String(i),false,i===reference))});
+ set("compare",text("与以下模型相比","Compare against"));
+ const [diff,lo,hi,improved,worse]=d.comparisons[selected+"-"+reference];
+ set("delta",signed(diff,4));byId("delta").className=diff<0?"down":"";
+ set("ci","Δ Macro-F1  ·  95% ["+signed(lo,4)+", "+signed(hi,4)+"]");
+ set("changes",text("纠正 "+fmt(improved)+" 条，同时新增 "+fmt(worse)+" 条误判。",fmt(improved)+" errors corrected · "+fmt(worse)+" new errors."));
+ const overlaps=lo<=0&&hi>=0;
+ set("pairtitle",overlaps?text("差值区间包含零","The interval includes zero"):lo>0?text("所选模型在本次测试中得分较高","The selected model scores higher"):text("所选模型在本次测试中得分较低","The selected model scores lower"));
+ set("pairtext",overlaps?text("在这段测试期内，两者的分数差异很难与样本波动区分。","The test data do not clearly separate the two models."):text("按 "+d.weeks+" 个自然周配对重采样 5,000 次。区间反映这一测试期的样本波动。","The interval uses 5,000 paired resamples of "+d.weeks+" calendar weeks and describes this test period."));
+ set("caution",text("两项任务分别训练和评估。分类表现不能证明交易盈利。","The tasks use separate models. Classification scores do not establish profitability."));
+ set("method",text("数据、训练和评估方法","Data, fitting and evaluation"));
+ set("method1",human?text("CryptoLin 去重后有 2,682 条标题。训练集 1,118 条，验证集 621 条，测试集 943 条。微调模型使用最后 8 个编码层。","CryptoLin contains 2,682 deduplicated headlines. The chronological split uses 1,118 for training, 621 for validation and 943 for testing. The last eight encoder blocks were fine-tuned."):text("DLT-Sentiment-News 去重后有 23,033 条，按时间划分为 18,368 条训练、1,720 条验证和 2,945 条测试数据。微调最后 2 个编码层。投票标签不代表实际价格走势。","DLT-Sentiment-News contains 23,033 deduplicated headlines, split into 18,368 for training, 1,720 for validation and 2,945 for testing. The last two encoder blocks were fine-tuned. Votes are distinct from price outcomes."));
+ set("method2",text("全部模型读取相同标题。VADER 阈值为 ±0.05，Custom VADER 加入 290 个词条。FinBERT 按最大概率分类，微调版对三个随机种子取平均概率。TF-IDF 使用词和字符特征训练逻辑回归。矩阵内的百分比按行计算，差值区间未校正多重比较。","All models read the same headlines. VADER uses ±0.05 cutoffs. The custom dictionary has 290 entries. FinBERT selects the most probable class, averaging probabilities over three seeds after fine-tuning. The TF-IDF control fits logistic regression on word and character features. Matrix percentages are row shares. Intervals are unadjusted for multiple comparisons."));
+ set("stamp","CryptoAgent   /   "+text("研究记录","Research run")+"   /   2026.12.29");set("sources",text("汇总数据 ↗","Aggregate data ↗"));
+}
+byId("lang").onclick=()=>{zh=!zh;render()};
+byId("human").onclick=()=>{task="cryptolin";render()};
+byId("community").onclick=()=>{task="dlt";render()};
+byId("reference").onchange=e=>{reference=Number(e.target.value);render()};
+render();
+</script>
+</body>
+</html>

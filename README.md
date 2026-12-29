@@ -14,6 +14,11 @@ replayed the original BTC sentiment rule over 103 weeks.
 
 [Results and limitations](docs/news_benchmark.md) · [Protocol](docs/news_protocol.md) · [Machine-readable scores](docs/benchmark/holdout.csv)
 
+For an offline, bilingual comparison, run `python -m news_lab.dashboard`
+from the repository root and open `news_output/comparison.html`. It uses only
+Python's standard library and the committed aggregate CSVs. Select the target,
+model and reference to inspect class errors and paired differences.
+
 Use Python 3.13 in a virtual environment. The first command below installs
 the optional research dependencies. The second runs a short, real-data
 comparison with pretrained FinBERT and both original VADER dictionaries.

@@ -77,6 +77,12 @@ Over 103 Wednesday returns, 102 with active signals, the raw BTC-headline strate
 
 ## Run from the repository root
 
+**For a presentation without downloads**, use `python -m news_lab.dashboard`
+and open `news_output/comparison.html`. This interactive English and Chinese
+report uses only the included aggregates and Python's standard library.
+It does not run inference. Use `--folder news_output/report` to show your own
+results after running the full benchmark and report commands.
+
 Use Python 3.13 and a virtual environment. The historical workflows use public research downloads and require no CoinDesk API key. Allow disk space for a roughly 438 MB base model, datasets and local checkpoints. The full sweep can take hours depending on the device. The quick baseline uses no training.
 
 ```bash
@@ -97,6 +103,28 @@ python -m news_lab.report --plot news_output/comparison.png
 ```
 
 The fitted scores and comparison tables live under `news_output/trained/{source}/title/`. The baseline-only command uses a separate `news_output/baseline/` tree. Replace the last two benchmark commands with the same commands without `--with-training` for supervised controls without neural fine-tuning. Run `python -m news_lab.archive --input path/to/stage_1_news_raw.csv` for your own headlines, with a title column and date or timestamp. Local input predictions are kept separate by file hash.
+
+### Score later headlines using the selected tone model
+
+After the CryptoLin replicate and selection stages, run the following commands
+to add the three-seed ensemble to the four fixed scorers.
+
+```bash
+python -m news_lab.archive --input path/to/stage_1_news_raw.csv --tuned
+python -m news_lab.archive --market --tuned
+```
+
+The first command accepts dates from January 26, 2022 onward, after the last
+CryptoLin example. The second covers 2023–2024 plus four calendar days
+for the first Wednesday's warm-up. It places separate results in
+`news_output/coindesk-tuned/`. The original full archive remains unchanged.
+The scored Parquet file contains IDs, timestamps, scores and class codes.
+Class 0 is neutral, 1 negative and 2 positive. Tuned probabilities use
+`tuned_p_neutral`, `tuned_p_negative` and `tuned_p_positive`. For compatibility
+the original output uses `p_neutral`, `p_bearish` and `p_bullish` to store the
+pretrained model's three tone probabilities in that order.
+The direction model was trained on later observations and is deliberately
+excluded from this historical trading exercise.
 
 For the optional original-workflow audit, also install the original NLTK resources and run the archive command first.
 
