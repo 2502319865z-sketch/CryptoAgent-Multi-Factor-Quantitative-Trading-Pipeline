@@ -33,3 +33,11 @@ DLT's published labels use reader votes and corpus-derived thresholds. They can 
 ## Market replay
 
 Use raw, fixed models on the unlabeled archive. Restrict the main BTC overlap to 2023–2024. Average headline scores by UTC day, then average days by Wednesday-ending week. Show coverage and gaps. Use a full-day information buffer before the Wednesday close and apply a position at most once to the next weekly return. Report the assumptions for missing data and turnover. Any correlations or simulated returns are descriptive. Do not optimize trading rules using these returns. No evidence here establishes a profitable, deployable strategy.
+
+## Replication decisions after the pilot, before evaluating either test
+
+The seed-17 pilot suggested the last two, four or eight blocks. Repeat those three headline configurations with seeds 17, 42 and 97. Keep the best validation checkpoint per seed, breaking epoch ties in favor of the earliest epoch. Average the three probability vectors in a configuration and rank the resulting predictions by validation macro-F1. Use the full seed set for every tuned headline result. Select supervised controls within families using the same metric and grid order to break ties. The DLT summary check uses four blocks, balanced loss and learning rate 1e-5.
+
+Keep intermediate scores and checkpoint hashes in the local selection file. Publish the selected configuration, validation summaries, test aggregates and differences. Treat quantitative slices and probability reliability bins as diagnostics. Check near-repeats against both earlier windows using token-set Jaccard similarity of at least 0.85. Training never uses these similarity scores. Apply a block bootstrap to whole evaluation weeks, preserving partial boundary weeks. Zero-denominator class F1 is zero even in small slices.
+
+For the legacy coverage audit, use the complete December 2024 subset of the deduplicated archive. Compare decisions on the original body and original combined text, including neutral and length filters. This measures coverage and changes in decisions, with no accuracy claim. The alternate, fine-tuned historical replay is restricted to CryptoLin models and dates after its last observation. Keep this extension separate from the fixed-model replay.
