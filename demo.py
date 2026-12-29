@@ -13,10 +13,10 @@ SYMBOLS = "BTC ETH LTC BCH SOL LINK ADA AVAX DOGE DOT".split()
 DAYS = pd.date_range("2024-01-01", "2024-10-01")
 
 
-def download(cache, offline, days=DAYS):
+def download(cache, offline, days=DAYS, *, symbols=SYMBOLS):
     cache.mkdir(exist_ok=True, parents=True)
     prices = []
-    for symbol in SYMBOLS:
+    for symbol in symbols:
         path = cache / f"{symbol}.csv"
         if path.exists():
             df = pd.read_csv(path, parse_dates=["date"])
@@ -54,14 +54,14 @@ def download(cache, offline, days=DAYS):
     return pd.concat(prices).set_index(["symbol", "date"]).sort_index()
 
 
-def extended_prices(offline):
+def extended_prices(offline, *, symbols=SYMBOLS):
     """Use consecutive non-overlapping chunks below Coinbase's 300-bar limit."""
     days = pd.date_range("2023-01-01", "2025-12-31")
     frames = []
     for start in range(0, len(days), 275):
         chunk = days[start:start + 275]
         cache = Path("demo_cache") / f"{chunk[0].date()}_{chunk[-1].date()}"
-        frames.append(download(cache, offline, chunk))
+        frames.append(download(cache, offline, chunk, symbols=symbols))
     return pd.concat(frames).sort_index()
 
 

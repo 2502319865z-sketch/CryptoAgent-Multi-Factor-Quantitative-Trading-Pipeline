@@ -13,6 +13,7 @@ Stage 3 : VADER on `all_text`, filters (|compound| ≥ THR and ≥ 25-pct words)
 from __future__ import annotations
 import logging, time
 from datetime import timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Dict
 
@@ -161,14 +162,16 @@ def stage2_add_columns(df_raw: pd.DataFrame) -> pd.DataFrame:
     return df[cols]
 
 # ----------------------------------------------------------------- helpers
-_VADER = SentimentIntensityAnalyzer()
-
-# Update VADER here #
-_VADER.lexicon.update(custom_words)   
+@lru_cache(maxsize=1)
+def _custom_analyzer():
+    """Delay NLTK data access until the original text scorer is actually used."""
+    analyzer = SentimentIntensityAnalyzer()
+    analyzer.lexicon.update(custom_words)
+    return analyzer
 
 
 def _vader_scores(txt: str) -> pd.Series:
-    return pd.Series(_VADER.polarity_scores(txt))
+    return pd.Series(_custom_analyzer().polarity_scores(txt))
 
 
 def _add_word_filters(df: pd.DataFrame, pctl: float = 25.0) -> pd.DataFrame:
