@@ -7,6 +7,8 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+from datetime import date, timedelta
+from math import prod
 from pathlib import Path
 
 MODELS = ["vader", "custom_vader", "finbert", "tfidf", "finbert_tuned"]
@@ -55,9 +57,79 @@ def packet(folder):
     return data
 
 
+def extensions(folder):
+    """Read optional diagnostics as numbers only. Retain support for title-only runs."""
+    result = {}
+    if (folder / "context_effect.csv").is_file():
+        items = {}
+        for row in rows(folder, "context_effect"):
+            fields = ("title", "summary", "delta", "low", "high", "n", "corrected", "regressed", "changed")
+            metrics = {k: float(row[k]) for k in fields}
+            if (abs(metrics["summary"] - metrics["title"] - metrics["delta"]) > 2e-7
+                    or int(row["summary_correct"]) - int(row["title_correct"])
+                    != metrics["corrected"] - metrics["regressed"]):
+                raise ValueError("Inconsistent input comparison")
+            items[row["model"]] = metrics
+        result["context"] = [items[k] for k in ("vader", "custom_vader", "phrase_vader",
+                                                "finbert", "finbert_tuned")]
+    if (folder / "replay_risk.csv").is_file():
+        risk = rows(folder, "replay_risk")
+        weekly = rows(folder, "replay_weekly")
+        ends = [date.fromisoformat(r["week_ending"]) for r in weekly]
+        if (not ends or ends[0].weekday() != 2
+                or any(b - a != timedelta(days=7) for a, b in zip(ends, ends[1:]))):
+            raise ValueError("Invalid replay calendar")
+        fee, = {float(r["cost_bps"]) for r in risk}
+        stats, paths = {}, {}
+        for row in risk:
+            name, scope, run = (row[k] for k in ("model", "universe", "run"))
+            key = name if scope == "none" else f"{name}_{scope}"
+            if run not in {"fixed", "ensemble", "benchmark"}:
+                key += "_" + run
+            if int(row["weeks"]) != len(weekly) or key in stats:
+                raise ValueError("Unmatched BTC risk report")
+            stats[key] = [float(row[k]) for k in ("net_return", "max_drawdown", "net_2023", "net_2024")]
+            if key + "_net" in weekly[0]:
+                returns = [float(r[key + "_net"]) for r in weekly]
+                if abs(prod(1 + x for x in returns) - 1 - stats[key][0]) > 1e-7:
+                    raise ValueError("Weekly returns do not match the risk report")
+                paths[key] = returns
+        changes = {}
+        for scope in ("all", "btc"):
+            a, b = f"finbert_{scope}", f"finbert_tuned_{scope}"
+            changes[scope] = [i for i, r in enumerate(weekly)
+                              if float(r[a + "_held"]) != float(r[b + "_held"])]
+        gaps = {}
+        if (folder / "replay_gaps.csv").is_file():
+            for row in rows(folder, "replay_gaps"):
+                scope = row["universe"]
+                if int(row["block_weeks"]) == 4 and row["reference"] == f"finbert_{scope}":
+                    values = [float(row[k]) for k in ("mean_gap_bps", "low_bps", "high_bps")]
+                    diff = sum(paths[f"finbert_tuned_{scope}"]) - sum(paths[f"finbert_{scope}"])
+                    if int(row["weeks"]) != len(weekly) or abs(diff * 10000 / len(weekly) - values[0]) > 1e-5:
+                        raise ValueError("Inconsistent weekly gap")
+                    gaps[scope] = values
+        sensitive = {}
+        if (folder / "replay_source_weeks.csv").is_file():
+            for r in rows(folder, "replay_source_weeks"):
+                scope = r["universe"]
+                count, total = int(r["changed"]), int(r["eligible_sources"])
+                day = date.fromisoformat(r["week_ending"])
+                if day not in ends or not 0 < count <= total:
+                    raise ValueError("Invalid source removal record")
+                if scope not in sensitive or count > sensitive[scope]["changed"]:
+                    sensitive[scope] = dict(date=day.isoformat(), changed=count, total=total,
+                                            points=float(r["index_change"]), btc=float(r["btc_return"]))
+        result["replay"] = dict(stats=stats, paths=paths, dates=[d.isoformat() for d in ends],
+                                start=(ends[0] - timedelta(days=7)).isoformat(), bps=fee,
+                                changes=changes, gaps=gaps, sensitive=sensitive)
+    return result
+
+
 def render(folder, output):
     template = Path(__file__).with_name("comparison.html").read_text(encoding="utf-8")
-    data = json.dumps(packet(folder), ensure_ascii=True, separators=(",", ":"), allow_nan=False)
+    data = json.dumps({**packet(folder), **extensions(folder)},
+                      ensure_ascii=True, separators=(",", ":"), allow_nan=False)
     html = template.replace("{{BENCHMARK_DATA}}", data.replace("<", "\\u003c"))
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(html, encoding="utf-8")

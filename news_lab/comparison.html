@@ -27,6 +27,21 @@ details{margin:18px 0;border-top:1px solid var(--line);padding:15px 0 0;color:va
 @media(max-width:680px){main{padding:0 14px 34px}header{padding:15px 0}.brand{font-size:17px}.brand .label,.menu a{display:none}.menu button{padding:7px 11px}.intro{padding:24px 0 18px}.intro p{font-size:14px}.panel{padding:16px 13px}.tabs{width:100%}.tabs button{flex:1 1 0;padding:8px 3px;font-size:14px;min-height:42px}.controls{gap:10px}.sample{font-size:13px}.grid{margin-top:13px;gap:13px}.model{grid-template-columns:111px minmax(30px,1fr) 45px;gap:8px;padding:12px 7px;font-size:13px;min-height:50px}.model b{font-size:15px}.scale{margin:6px 60px 0 126px}.panel-head{margin-bottom:12px;gap:6px}.pair{margin-top:13px;gap:14px}.pair>div+div{padding:14px 0 0;border-top:1px solid var(--line);border-left:0}.pair>div{flex-basis:100%}.matrix{border-spacing:3px}.matrix th{font-size:12px}.matrix td{font-size:17px}.foot{gap:8px}.matrix td small{font-size:11px}.delta strong{font-size:27px}.legend{gap:6px}.small{font-size:12px}select{min-height:44px;font-size:16px}}
 @media(max-width:365px){.scale span:nth-child(even){display:none}.sample{font-size:12px}.delta{gap:3px}}
 @media print{.menu,.tabs,summary{display:none}main{max-width:none;padding:0}body{background:white;color:#142731}.grid{grid-template-columns:1.2fr 1fr}.panel{break-inside:avoid;padding:12px}.model{grid-template-columns:115px 1fr 40px;gap:6px;padding:9px 5px;font-size:12px}.scale{display:none}.panel,.bar,.track,.hit,.miss{print-color-adjust:exact}}
+.jump{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;margin-top:17px}.jump a{font-weight:570}
+[hidden]{display:none!important}.study{margin-top:24px;scroll-margin-top:18px}.study .panel-head{margin-bottom:12px}.study p{max-width:960px;color:var(--muted);font-size:14px;margin-top:8px}
+.stat-table{width:100%;border-collapse:collapse;line-height:1.35;margin:12px 0;font-size:14px}.stat-table th,.stat-table td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line)}
+.stat-table th:first-child{text-align:left}.stat-table th{font-weight:550}.stat-table thead th{font-size:13px;color:var(--muted)}
+.stat-table tbody tr:last-child>*{border-bottom:none}.stat-table .highlight{background:var(--tint);color:var(--teal)}.stat-table .highlight>*{font-weight:670}
+
+#context-note,#replay-note{color:var(--ink)}.study .aside{font-size:13px}.study .tabs{flex-shrink:0}.side-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:35px}
+.key{display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px;font-size:13px;color:var(--muted);padding-top:6px}
+.series{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.series:before{content:"";display:inline-block;width:20px;border-top:3px solid var(--teal)}
+.holding:before{border-color:var(--ink);border-top-style:dashed}.original:before{border-color:var(--base)}.hold-chart{display:block;width:100%;height:258px;margin-top:10px;touch-action:pan-y;cursor:crosshair}.hold-chart:focus-visible{outline:2px solid var(--accent)}
+#readout{min-height:25px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.diagnosis{border-top:1px solid var(--line);padding-top:6px;margin-top:12px}.study details{margin-bottom:0}
+@media(max-width:1040px){.side-grid{grid-template-columns:minmax(0,1fr);gap:12px}.hold-chart{height:280px}}
+@media(max-width:680px){.study{margin-top:14px}.hold-chart{height:212px}.study .tabs{flex-shrink:1}.stat-table,.stat-table thead th{font-size:12px}.stat-table th,.stat-table td{padding:9px 3px}.stat-table .secondary{display:none}.jump{gap:8px 14px;font-size:13px}.study .panel-head{gap:12px}.stat-table th:first-child{max-width:106px}.study p{font-size:13px}.key,#readout{font-size:12px}.series:before{width:13px}}
+@media(max-width:390px){.stat-table,.stat-table thead th{font-size:11px}.key{gap:5px 9px}.stat-table th:first-child{max-width:84px}}
+@media print{.jump{display:none}.side-grid{grid-template-columns:1fr 1fr;gap:16px}.study{break-before:auto}.hold-chart{height:220px}.stat-table th,.stat-table td{font-size:11px;padding:7px 4px}}
 </style>
 </head>
 <body>
@@ -39,7 +54,8 @@ details{margin:18px 0;border-top:1px solid var(--line);padding:15px 0 0;color:va
  <div class="menu"><a id="repo" href="https://github.com/2502319865z-sketch/CryptoAgent-Multi-Factor-Quantitative-Trading-Pipeline/blob/v2-development/docs/news_benchmark.md" rel="noreferrer" target="_blank">GitHub ↗</a>
  <button id="lang" type="button">English</button></div>
 </header>
-<section class="intro"><h1 id="title"></h1><p id="intro"></p></section>
+<section class="intro"><h1 id="title"></h1><p id="intro"></p>
+<nav class="jump"><a href="#context" id="to-context" hidden></a><a href="#replay" id="to-replay" hidden></a></nav></section>
 <div class="controls"><div class="tabs" id="tabs" role="group"><button type="button" id="human"></button><button type="button" id="community"></button></div><p id="sample" class="sample"></p></div>
 <div class="grid">
  <section class="panel">
@@ -60,6 +76,26 @@ details{margin:18px 0;border-top:1px solid var(--line);padding:15px 0 0;color:va
  <div><div id="pairtitle" class="pair-title"></div><p id="pairtext"></p><p class="small" id="caution"></p></div>
 </section>
 <details id="notes"><summary id="method"></summary><p id="method1"></p><p id="method2"></p></details>
+<section class="panel study" id="context" hidden>
+ <div class="panel-head"><div><h2 id="context-title"></h2><p id="context-sub"></p></div></div>
+ <table class="stat-table" id="input-table"></table>
+ <p id="context-note"></p>
+ <p class="aside" id="context-design"></p>
+</section>
+<section class="panel study" id="replay" hidden>
+ <div class="panel-head"><div><h2 id="replay-title"></h2><p id="replay-sub"></p></div>
+ <div class="tabs" id="scope" role="group"><button type="button" id="all"></button><button type="button" id="btc"></button></div></div>
+ <div class="side-grid">
+  <div>
+   <div id="series" class="key"></div>
+   <svg class="hold-chart" id="wealth" role="img" tabindex="0"></svg>
+   <div id="readout"></div>
+  </div>
+  <table class="stat-table" id="risk-table"></table>
+ </div>
+ <div class="diagnosis"><p id="replay-note"></p><p id="replay-gap"></p><p id="replay-seeds"></p><p id="replay-sources"></p><p class="aside" id="replay-rules"></p></div>
+ <details><summary id="weeks-label"></summary><table class="stat-table" id="different"></table><p class="aside" id="weeks-note"></p></details>
+</section>
 <footer class="foot"><span id="stamp"></span><div><a id="dataset" href="https://github.com/manoelgadi/CryptoLin" target="_blank" rel="noreferrer">CryptoLin ↗</a><a href="https://huggingface.co/datasets/ExponentialScience/DLT-Sentiment-News" rel="noreferrer" target="_blank">DLT-Sentiment-News ↗</a><a id="sources" href="https://github.com/2502319865z-sketch/CryptoAgent-Multi-Factor-Quantitative-Trading-Pipeline/tree/v2-development/docs/benchmark" rel="noreferrer" target="_blank"></a></div></footer>
 </main>
 <script id="benchmark" type="application/json">{{BENCHMARK_DATA}}</script>
@@ -73,6 +109,130 @@ const pct = n => (n*100).toFixed(1)+"%";
 const set = (id,text) => byId(id).textContent=text;
 let zh=true, task="cryptolin", selected=4, reference=1;
 const text = (cn,en) => zh ? cn : en;
+let universe="all";
+const gain=x=>signed(100*x,2)+"%";
+const cell=(r,v,head,cls="")=>{
+ const c=document.createElement(head?"th":"td");c.textContent=v;
+ if(head)c.scope=r.parentElement.tagName==="THEAD"?"col":"row";c.className=cls;r.append(c);
+};
+function header(id, labels, hideAfter=Infinity){
+ const table=byId(id);table.replaceChildren();
+ const row=table.createTHead().insertRow();
+ labels.forEach((v,i)=>cell(row,v,true,i>=hideAfter?"secondary":""));
+ return table.createTBody();
+}
+function descriptions(){
+ const items=data.context, tuned=items.at(-1);
+ byId("context").hidden=false;byId("to-context").hidden=false;
+ set("to-context",text("看摘要实验 ↓","Description test ↓"));
+ set("context-title",text("加上新闻摘要，判断会更准吗？","Does a description help predict reader votes?"));
+ set("context-sub",text("同一批 "+fmt(tuned.n)+" 条社区方向标签。对比标题和标题加原始摘要的 Macro-F1。","Macro-F1 on the same "+fmt(tuned.n)+" community labels, with and without the supplied article description."));
+ const names=["VADER","Custom VADER",text("自定义＋短语","Custom + phrases"),"FinBERT",text("微调 FinBERT","Tuned FinBERT")];
+ const body=header("input-table",text(["模型","仅标题","加摘要","差值","95% 差值区间","纠正 / 新增误判"],["Model","Title","+ Description","Change","95% interval","Fixed / new errors"]),4);
+ items.forEach((item,i)=>{
+   const r=body.insertRow();if(i===items.length-1)r.className="highlight";
+   cell(r,names[i],true);
+   cell(r,item.title.toFixed(4));cell(r,item.summary.toFixed(4));cell(r,signed(item.delta,4));
+   cell(r,"["+signed(item.low,4)+", "+signed(item.high,4)+"]",false,"secondary");
+   cell(r,item.corrected+" / "+item.regressed,false,"secondary");
+ });
+ const interval="["+signed(tuned.low,4)+", "+signed(tuned.high,4)+"]";
+ set("context-note",text("微调版修改了 "+tuned.changed+" 条判断，纠正 "+tuned.corrected+" 条，新增 "+tuned.regressed+" 条误判。差值的 95% 区间为 "+interval+"。","The tuned model changed "+tuned.changed+" predictions, fixing "+tuned.corrected+" errors and introducing "+tuned.regressed+". The 95% interval for its change is "+interval+".")+
+  (tuned.low<=0&&tuned.high>=0?text("区间包含零，摘要的增益仍不确定。"," It includes zero, so the gain remains uncertain."):""));
+ set("context-design",text("两组都微调最后 4 层，使用相同的三个随机种子，输入上限分别为 64 和 128 个词元。上方的社区标题主实验使用 2 层。","Both paired models tune four blocks with the same three seeds. Token limits are 64 and 128. The main headline benchmark above uses two blocks."));
+}
+function plotWealth(){
+ const r=data.replay,svg=byId("wealth");if(!r||!svg.clientWidth)return;
+ const width=svg.clientWidth,height=svg.clientHeight,left=33,right=width-10,top=14,bottom=height-30,n=r.dates.length;
+ const series=["buy_hold","finbert_tuned_"+universe,"finbert_"+universe].map(k=>{
+    const wealth=[1];r.paths[k].forEach(v=>wealth.push(wealth.at(-1)*(1+v)));return wealth;
+ });
+ const names=text(["持有 BTC","微调版","原版"],["Buy & hold","Tuned","Pretrained"]);
+ const colors=["var(--ink)","var(--accent)","var(--base)"];
+ const legend=byId("series");legend.replaceChildren();
+ names.forEach((v,i)=>{const el=document.createElement("span");el.className="series "+["holding","tuned","original"][i];el.textContent=v;legend.append(el)});
+ svg.replaceChildren();
+ svg.setAttribute("aria-label",text("周三收盘净值，起点为 1。可用左右方向键查看各周。","Weekly wealth from 1. Use arrow keys to inspect individual dates."));
+ const mark=(tag,attrs,label)=>{
+   const node=document.createElementNS("http://www.w3.org/2000/svg",tag);
+   for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+   if(label!==undefined)node.textContent=label;svg.append(node);return node;
+ };
+ const step=Math.max(1,Math.ceil(Math.max(...series.flat())/4));
+ const ymax=Math.max(...series.flat())*1.06;
+ const x=i=>left+(right-left)*i/n,y=v=>bottom-v/ymax*(bottom-top);
+ const style={fill:"var(--muted)","font-size":11};
+ for(let grid=0;grid<=ymax;grid+=step){
+   mark("line",{x1:left,x2:right,y1:y(grid),y2:y(grid),stroke:"var(--line)"});
+   mark("text",{...style,x:left-8,y:y(grid)+4,"text-anchor":"end"},grid+"×");
+ }
+ const dates=[r.start,...r.dates];
+ for(const index of (width<440?[0,52,n]:[0,26,52,78,n])){
+   mark("text",{...style,x:x(index),y:height-6,"text-anchor":index===0?"start":index===n?"end":"middle"},dates[index].slice(0,7));
+ }
+ for(const i of [2,0,1]){
+   mark("polyline",{points:series[i].map((v,j)=>x(j)+","+y(v)).join(" "),fill:"none",stroke:colors[i],"stroke-width":i===1?2.7:2.1,"stroke-dasharray":i===0?"5 3":"none","stroke-linejoin":"round"});
+ }
+ const guide=mark("line",{y1:top,y2:bottom,stroke:"var(--muted)","stroke-dasharray":"2 4"});
+ const dots=colors.map(c=>mark("circle",{r:4,fill:c,stroke:"var(--paper)","stroke-width":1.5}));
+ let ix=n;
+ function locate(i){
+  ix=Math.max(0,Math.min(n,i));guide.setAttribute("x1",x(ix));guide.setAttribute("x2",x(ix));
+  dots.forEach((dot,k)=>{dot.setAttribute("cx",x(ix));dot.setAttribute("cy",y(series[k][ix]))});
+  const msg=dates[ix]+"  ·  "+names.map((name,k)=>name+" "+series[k][ix].toFixed(2)+"×").join("  ·  ");
+  set("readout",msg);
+ }
+ svg.onpointermove=svg.onpointerdown=e=>locate(Math.round((e.clientX-svg.getBoundingClientRect().left-left)*n/(right-left)));
+ svg.onpointerleave=e=>{if(e.pointerType==="mouse")locate(n)};
+ svg.onkeydown=e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();locate(e.key==="Home"?0:e.key==="End"?n:ix+(e.key==="ArrowLeft"?-1:1))}};
+ locate(n);
+}
+function replay(){
+ const r=data.replay,all=universe==="all",s=r.stats,changed=r.changes[universe];
+ const base="finbert_"+universe,model="finbert_tuned_"+universe;
+ byId("replay").hidden=false;byId("to-replay").hidden=false;
+ set("to-replay",text("看 BTC 回测 ↓","BTC replay ↓"));
+ set("replay-title",text("把新闻信号用于 BTC，结果如何？","How did the news signals perform on BTC?"));
+ set("replay-sub",r.start+" – "+r.dates.at(-1)+"  ·  "+r.dates.length+text(" 周，净值从 1 开始。切换新闻范围，两组都只交易 BTC。"," weeks, starting wealth 1. Both news filters trade BTC only."));
+ set("all",text("全部新闻","All news"));set("btc",text("仅 BTC 标题","BTC mentions"));
+ byId("scope").setAttribute("aria-label",text("新闻范围","News filter"));
+ byId("all").setAttribute("aria-pressed",all);byId("btc").setAttribute("aria-pressed",!all);
+ plotWealth();
+ const names=["VADER","Custom VADER",text("自定义＋短语","Custom + phrases"),"FinBERT",text("微调 FinBERT","Tuned FinBERT"),text("持有 BTC","Buy & hold")];
+ const body=header("risk-table",text(["策略","累计净收益","最大回撤","2023","2024"],["Strategy","Net return","Drawdown","2023","2024"]),3);
+ ["vader_"+universe,"custom_vader_"+universe,"phrase_vader_"+universe,base,model,"buy_hold"].forEach((key,i)=>{
+   const row=body.insertRow();if(key===model)row.className="highlight";
+   cell(row,names[i],true);s[key].forEach((v,j)=>cell(row,gain(v),false,j>=2?"secondary":""));
+ });
+ const seedValues=["17","42","97"].map(k=>s[model+"_"+k][0]);
+ const range=gain(Math.min(...seedValues))+" – "+gain(Math.max(...seedValues));
+ const scopeName=all?text("全部新闻","all news"):text("提及比特币的标题","BTC mentions");
+ set("replay-note",text("使用"+scopeName+"时，微调版与原版 FinBERT 只有 "+changed.length+" 周持仓不同。微调版的累计净收益为 "+gain(s[model][0])+"，同期持有 BTC 为 "+gain(s.buy_hold[0])+"。","With "+scopeName+", the two FinBERT models held different positions in just "+changed.length+" weeks. Tuned FinBERT returned "+gain(s[model][0])+" net, versus "+gain(s.buy_hold[0])+" for holding BTC."));
+ const gap=r.gaps[universe];byId("replay-gap").hidden=!gap;
+ if(gap){
+  const band="["+signed(gap[1],1)+", "+signed(gap[2],1)+"]";
+  set("replay-gap",text("微调版减原版的平均周净收益差为 "+signed(gap[0],1)+" 个基点。按连续 4 周配对重采样，95% 区间为 "+band+" 个基点。","Mean weekly gap versus pretrained FinBERT was "+signed(gap[0],1)+" bps. The paired four-week block bootstrap gives a 95% interval of "+band+" bps.")+
+   (gap[1]<=0&&gap[2]>=0?text("区间包含零，尚无法确认稳定优势。"," The interval includes zero, so a persistent advantage remains unproven."):""));
+ }
+ set("replay-seeds",text("三个单模型的累计净收益范围为 "+range+"。表中微调版按三次训练的平均概率生成信号。","Individual training runs returned "+range+". The tuned strategy uses the mean of their predicted probabilities."));
+ const example=r.sensitive[universe];byId("replay-sources").hidden=!example;
+ if(example){
+  const v=example;
+  set("replay-sources",text("在 "+v.date+" 结束的持仓周，BTC 涨跌幅为 "+gain(v.btc)+"。此前情绪指数仅变动 "+signed(v.points,4)+" 点。逐个移除当时的 "+v.total+" 个新闻来源，有 "+v.changed+" 次改变了仓位。","BTC moved "+gain(v.btc)+" in the week ending "+v.date+". The preceding sentiment change was "+signed(v.points,4)+" points. Removing each of the "+v.total+" contributing sources in turn changed the position in "+v.changed+" cases."));
+ }
+ set("replay-rules",text("回测采用早期 CryptoLin 标题模型。用截至周二的新闻计算情绪周变化，周三收盘时情绪升则做空，降则做多，持有一周。每单位换手按 "+r.bps+" 个基点收费，包含开仓和平仓。未计资金费、借贷费及额外滑点。回撤按周收盘计算。","The replay uses the earlier CryptoLin headline model. Each Wednesday it goes short if sentiment rose through Tuesday and long if it fell, holding for one week. Costs are "+r.bps+" bps per unit of turnover, including entry and exit. Funding, borrowing and additional slippage are omitted. Drawdowns use weekly closes."));
+ set("weeks-label",text("查看仓位不同的 "+changed.length+" 周","Inspect the "+changed.length+" weeks with different positions"));
+ const details=header("different",text(["截至周三","原版净收益","微调版净收益","差额"],["Week ending","Pretrained net","Tuned net","Gap"]));
+ changed.forEach(i=>{
+   const a=r.paths[base][i],b=r.paths[model][i],row=details.insertRow();
+   cell(row,r.dates[i],true);cell(row,gain(a));cell(row,gain(b));cell(row,signed(100*(b-a),2)+text(" 个百分点"," pp"));
+ });
+ set("weeks-note",text("每一行对应周三结束的持仓周。上一周的仓位也会影响换手费用。总收益通过逐周复利得到。","Rows refer to Wednesday-ending holding periods. Previous positions affect turnover costs. Weekly returns compound over the full period."));
+}
+if(data.replay){
+ for(const scope of ["btc","all"])byId(scope).onclick=()=>{universe=scope;replay()};
+ window.addEventListener("resize",()=>plotWealth());
+}
 function render(){
  const human=task==="cryptolin", d=data[task], model=d.models[selected], n=fmt(model.n);
  const names=["VADER","Custom VADER","FinBERT","TF-IDF + LR",text("微调 FinBERT","Tuned FinBERT")];
@@ -132,6 +292,7 @@ function render(){
  set("method",text("数据、训练和评估方法","Data, fitting and evaluation"));
  set("method1",human?text("CryptoLin 去重后有 2,682 条标题。训练集 1,118 条，验证集 621 条，测试集 943 条。微调模型使用最后 8 个编码层。","CryptoLin contains 2,682 deduplicated headlines. The chronological split uses 1,118 for training, 621 for validation and 943 for testing. The last eight encoder blocks were fine-tuned."):text("DLT-Sentiment-News 去重后有 23,033 条，按时间划分为 18,368 条训练、1,720 条验证和 2,945 条测试数据。微调最后 2 个编码层。投票标签不代表实际价格走势。","DLT-Sentiment-News contains 23,033 deduplicated headlines, split into 18,368 for training, 1,720 for validation and 2,945 for testing. The last two encoder blocks were fine-tuned. Votes are distinct from price outcomes."));
  set("method2",text("全部模型读取相同标题。VADER 阈值为 ±0.05，Custom VADER 加入 290 个词条。FinBERT 按最大概率分类，微调版对三个随机种子取平均概率。TF-IDF 使用词和字符特征训练逻辑回归。矩阵内的百分比按行计算，差值区间未校正多重比较。","All models read the same headlines. VADER uses ±0.05 cutoffs. The custom dictionary has 290 entries. FinBERT selects the most probable class, averaging probabilities over three seeds after fine-tuning. The TF-IDF control fits logistic regression on word and character features. Matrix percentages are row shares. Intervals are unadjusted for multiple comparisons."));
+ if(data.context)descriptions();if(data.replay)replay();
  set("stamp","CryptoAgent   /   "+text("研究记录","Research run")+"   /   2026.12.29");set("sources",text("汇总数据 ↗","Aggregate data ↗"));
 }
 byId("lang").onclick=()=>{zh=!zh;render()};

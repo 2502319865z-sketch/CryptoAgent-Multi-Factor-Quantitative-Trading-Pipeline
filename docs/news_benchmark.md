@@ -69,20 +69,79 @@ We controlled the training data, used separate validation windows and kept the t
 
 The three-seed community ensembles differed by less than 0.001 validation F1. The small validation gap does not establish the two-block choice as universally optimal. The supervised text control used word and character TF-IDF, balanced logistic regression and C = 0.25 for each target. VADER cutoffs were fitted on the earlier training period only.
 
+## Does the description help?
+
+**The small gain for tuned FinBERT is uncertain.** We paired the same 2,945 DLT articles by ID and used the dataset's original short description. The target is a community vote label. The experiment does not test text summarization or predict BTC returns.
+
+| Method | Title F1 | Title + description F1 | Change and paired 95% interval |
+| --- | ---: | ---: | --- |
+| VADER | 0.3672 | 0.3389 | −0.0282 [−0.0465, −0.0099] |
+| Custom VADER | 0.3515 | 0.3204 | −0.0311 [−0.0485, −0.0137] |
+| Custom with phrase matching | 0.3502 | 0.3196 | −0.0306 [−0.0483, −0.0131] |
+| Pretrained FinBERT | 0.3637 | 0.3768 | +0.0131 [−0.0066, +0.0323] |
+| **Tuned FinBERT, four blocks** | **0.4872** | **0.4984** | **+0.0112 [−0.0036, +0.0270]** |
+
+The four-block comparison holds the training recipe fixed across inputs, including balanced loss, a peak rate of 1e-5 and seeds 17, 42 and 97. The token cap rises from 64 to 128. No test titles were truncated, while 181 longer inputs were truncated (6.1%). Validation selected epochs 3, 4 and 4 for the titles and epoch 3 for all three longer-input runs. Both the token budget and the selected epochs can contribute to the difference.
+
+Adding the description changed 657 decisions. It fixed 271 errors and introduced 240, leaving 146 changes between two incorrect classes. Correct predictions rose from 1,444 to 1,475 (49.03% to 50.08%). The summary ensemble scored 0.5723 on validation and 0.4984 on the later test. It beat the same-input TF-IDF control (0.4611) by 0.0374 [0.0207, 0.0550]. [Paired input effects](benchmark/context_effect.csv) · [Same-input comparisons](benchmark/paired_f1.csv)
+
+The **main** headline score of 0.4911 belongs to the separately selected two-block model. Comparing that result with 0.4984 also changes the training recipe. We retain the headline benchmark as the default. The evidence for adding descriptions is weak for FinBERT, and both original dictionaries performed worse with more text.
+
 ## Historical feed and BTC replay
 
 The archive yielded 226,751 deduplicated records from 79 source identifiers. The 2023–2024 overlap includes 170,532 headlines, with 96,427 mentioning Bitcoin, BTC or XBT, and at least one such headline on each of 731 days. These counts describe the archived feed, which varies substantially in volume and source mix. [Coverage by year](benchmark/distributions.csv) · [Disagreements](benchmark/agreement.csv)
 
 The original contrarian strategy uses the negative sign of the weekly index change. Average articles per UTC day and then days per week. A Wednesday decision only sees news through Tuesday, and positions apply to the next weekly BTC close-to-close return. The same decision timeline applies to each model. Empty days give missing weekly indices, and an unavailable change implies zero exposure. Turnover charges include entry, flips and final liquidation at an illustrative ten basis points per unit. Borrow costs, funding, slippage beyond the assumption, and execution constraints are omitted.
 
-Over 103 Wednesday returns, 102 with active signals, the raw BTC-headline strategy had net cumulative returns of 51.9% for VADER, 65.4% for Custom VADER and 23.5% for pretrained FinBERT. The BTC price series rose 489.8% across the same 103 returns before costs. All three lagged correlations were weak. Rankings change for the all-news index. These are exploratory simulations over a particular historical period. No rule was tuned against returns. [Full market replay](benchmark/market_replay.csv)
+### Results after costs
+
+**The tuned signal led the tested news rules, but holding BTC earned more and had a smaller weekly drawdown.** We used the earlier CryptoLin tone ensemble, whose last labeled example was January 25, 2022. The DLT models use data from the replay period and are excluded to avoid look-ahead. Both news filters trade only BTC. The BTC filter requires Bitcoin, BTC or XBT in the headline.
+
+The replay covers 103 Wednesday-to-Wednesday returns from January 4, 2023 to December 25, 2024. It starts with one flat week and has 102 active weeks. The tuned scoring run includes 170,532 headlines from 2023–2024 and 458 from December 28–31, 2022 for warm-up. The last realized holding week uses news through December 17, 2024. The last two weeks of the archive cannot influence these returns.
+
+| Signal | All news · net | All news · max drawdown | BTC mentions · net | BTC mentions · max drawdown |
+| --- | ---: | ---: | ---: | ---: |
+| VADER | −33.35% | −50.53% | +51.86% | −30.78% |
+| Custom VADER | +13.51% | −35.26% | +65.42% | −27.80% |
+| Custom with phrase matching | +35.27% | −34.19% | +68.76% | −37.32% |
+| Pretrained FinBERT | +53.84% | −41.08% | +23.45% | −32.00% |
+| **Tuned FinBERT** | **+246.64%** | **−27.62%** | **+77.42%** | **−27.62%** |
+| Buy and hold BTC | +488.64% | −24.59% | +488.64% | −24.59% |
+
+Net returns are compounded over the entire period. Maximum drawdown uses Wednesday closes and an initial wealth of one. The weekly net return equals the previous signal (−1, 0 or +1) times the BTC return, less 0.001 per unit of turnover. Reversals cost two units. Buy and hold pays for entry and exit at the same rate. Its price-only gain was 489.79%. Delaying its entry until the signal's first active week still earned 452.60% net. The long-only benchmark and the long/short signals have different exposures.
+
+The all-news ensemble incurred 124 turnover units, reducing its cumulative return from 292.26% gross to 246.64% net. The BTC filter incurred 132 units and fell from 102.40% to 77.42%. The effect on compounded wealth depends on the path. [Fixed scorers](benchmark/market_replay.csv) · [Gross and net replay](benchmark/transfer_replay.csv) · [Risk and seed results](benchmark/replay_risk.csv)
+
+### How dependent is the result on a few weeks?
+
+- **Few trades changed.** The tuned and pretrained models differed in position in just 4 of 103 weeks for all news and 6 for BTC mentions. In both filters, the tuned model went long and the original went short in the weeks ending January 18 and December 6, 2023. BTC rose 15.21% and 15.58% in those weeks. The two tuned filters differed in 16 weeks. [Weekly positions and net returns](benchmark/replay_weekly.csv)
+- **The result varied across years.** The tuned all-news rule earned +190.14% in 2023 and +19.48% in 2024. The BTC-only rule earned +52.33% and +16.47%, versus +157.85% and +128.29% for holding BTC. These are portions of the replay grouped by the year of the ending Wednesday.
+- **Training varied too.** The three individual runs earned +153.07% to +246.64% on all news and +29.53% to +97.80% on BTC mentions. These runs share training data and trading dates. We averaged the three probability vectors before forming the signal and kept every seed.
+- **The weekly advantage remains uncertain.** In an exploratory check, the mean weekly net difference versus pretrained FinBERT was +78.2 basis points [−7.2, +178.4] with all news and +34.7 [−40.7, +132.2] for BTC mentions. Both 95% intervals include zero. These describe the arithmetic weekly differences, a separate measure from cumulative wealth.
+
+For this last check we resampled the paired, already realized weekly net returns 10,000 times in circular four-week blocks. The same conclusion held for one-, two- and eight-week blocks. This diagnostic does not refit models, recompute trading costs at resampling boundaries or capture future market regimes. The trading rule was not tuned to returns. [Weekly gap diagnostics](benchmark/replay_gaps.csv)
+
+### How sensitive is the model to the news feed?
+
+In a separate, exploratory check, we removed one source ID at a time from the deduplicated feed, recomputed the tuned indices and repeated the original cost calculation. This includes 169,288 articles from 66 sources that could affect the realized positions, or 96,264 articles from 63 sources for BTC mentions. No discarded duplicates were restored. A missing day invalidated any signal that depended on it.
+
+The most sensitive week ended **December 6, 2023**. The all-news index fell just 0.0155 points on a 0–100 scale. The contrarian rule took a full long position and BTC gained 15.58%. Removing just one source would have flipped that position in 21 of the 49 individual exclusions relevant to the two input weeks. The BTC-only figure was 17 of 44. The rule acts on the sign of a change, even if the change is tiny.
+
+Across the full replay, the single-source exclusions produced net returns between +70.50% and +293.84% for all headlines and between +13.56% and +102.43% for BTC mentions. These ranges describe alternative input feeds and carry no probability interpretation. We kept the full feed for the reported strategy. [Source sensitivity](benchmark/replay_sources.csv) · [Affected weeks](benchmark/replay_source_weeks.csv)
+
+### Replication checks
+
+The offline audit checked the three cached probability vectors against their average, then rebuilt each model's positions, turnover and net returns from daily article scores and weekly prices. All 731 daily BTC closes matched a separate download from [Coinbase Exchange](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles). The original four scorers produced identical aggregates in the full and transfer runs.
+
+For an additional hardware check, CPU inference reproduced all 2,945 tuned description decisions and the matched F1 comparison from the original Apple MPS run. We also rescored the 21,305 headlines behind the eight distinct weeks where at least one FinBERT position differed. Both models reproduced all of those positions for both filters. The CPU check covered those weeks only. These checks address reproducibility, while real-time publication delays, archive revisions, shorting constraints and unseen market regimes remain untested.
 
 ## Run from the repository root
 
 **For a presentation without downloads**, use `python -m news_lab.dashboard`
 and open `news_output/comparison.html`. This interactive English and Chinese
 report uses only the included aggregates and Python's standard library.
-It does not run inference. Use `--folder news_output/report` to show your own
+The description table compares matched four-block models. Switch news filters
+in the BTC panel to inspect weekly wealth and positions. It runs no inference. Use `--folder news_output/report` to show your own
 results after running the full benchmark and report commands.
 
 Use Python 3.13 and a virtual environment. The historical workflows use public research downloads and require no CoinDesk API key. Allow disk space for a roughly 438 MB base model, datasets and local checkpoints. The full sweep can take hours depending on the device. The quick baseline uses no training.
@@ -110,17 +169,20 @@ The fitted scores and comparison tables live under `news_output/trained/{source}
 ### Score later headlines using the selected tone model
 
 After the CryptoLin replicate and selection stages, run the following commands
-to add the three-seed ensemble to the four fixed scorers.
+to score the archive and verify the replay offline. Use the same device for
+both commands so the audit can read the matching per-seed cache.
 
 ```bash
-python -m news_lab.archive --input path/to/stage_1_news_raw.csv --tuned
 python -m news_lab.archive --market --tuned
+python -m news_lab.replay_audit
 ```
 
-The first command accepts dates from January 26, 2022 onward, after the last
-CryptoLin example. The second covers 2023–2024 plus four calendar days
-for the first Wednesday's warm-up. It places separate results in
+The first command writes the 2023–2024 window and four warm-up days to
 `news_output/coindesk-tuned/`. The original full archive remains unchanged.
+The audit adds risk, weekly paths, paired gaps and source sensitivity
+tables to `news_output/report/`. To score a local file, use
+`python -m news_lab.archive --input path/to/stage_1_news_raw.csv --tuned`.
+Only dates from January 26, 2022 onward are eligible for the tuned model.
 The scored Parquet file contains IDs, timestamps, scores and class codes.
 Class 0 is neutral, 1 negative and 2 positive. Tuned probabilities use
 `tuned_p_neutral`, `tuned_p_negative` and `tuned_p_positive`. For compatibility
@@ -149,6 +211,7 @@ python -m news_lab.benchmark --source dlt --view summary --stage select --with-t
 python -m news_lab.benchmark --source dlt --view summary --stage test --with-training
 python -m news_lab.context_check
 python -m news_lab.report --include-summary
+python -m news_lab.dashboard --folder news_output/report
 ```
 
 Use `--offline` on data and training commands after populating the relevant caches. Select `--device cpu`, `mps` or `cuda` if auto-detection is unsuitable. Leave `news_cache/`, `news_output/` and `demo_cache/` local. A missing checkpoint must be regenerated from the same recipe. Predictions can vary across hardware, library builds and training runs. The published results used Apple MPS.

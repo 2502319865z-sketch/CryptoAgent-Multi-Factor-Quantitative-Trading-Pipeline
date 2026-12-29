@@ -35,6 +35,9 @@ def test_context_guards_and_matched_recipe():
     assert identical.low.eq(0).all() and identical.high.eq(0).all()
     different = compare(frame, source, source, (y+1) % 3)
     assert different.loc[different.model == "finbert_tuned", "delta"].item() == 1
+    row = different.set_index("model").loc["finbert_tuned"]
+    assert row.corrected == row.changed == row.summary_correct == 15
+    assert row.regressed == row.title_correct == 0
     with pytest.raises(ValueError, match="mismatch"):
         compare(frame, source.iloc[::-1], source, y)
     with pytest.raises(ValueError, match="mismatch"):

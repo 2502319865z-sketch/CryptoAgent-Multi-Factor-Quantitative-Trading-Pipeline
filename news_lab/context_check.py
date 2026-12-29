@@ -31,7 +31,10 @@ def compare(frame, title, summary, same_recipe):
         diff = draws.summary - draws.title
         rows.append(dict(model=name, n=len(y), title=f1_a, summary=f1_b, delta=f1_b-f1_a,
                          low=diff.quantile(.025), high=diff.quantile(.975),
-                         changed=int(np.sum(before != after))))
+                         changed=int(np.sum(before != after)),
+                         corrected=int(np.sum((before != y) & (after == y))),
+                         regressed=int(np.sum((before == y) & (after != y))),
+                         title_correct=int(np.sum(before == y)), summary_correct=int(np.sum(after == y))))
     return pd.DataFrame(rows)
 
 
@@ -44,7 +47,7 @@ def run(cache, output, device="auto"):
         if read_json(root / view / "manifest.json")["selection"] != digest(root / view / "selection.json"):
             raise ValueError(f"Unexpected change to the {view} selection")
     original = Recipe(**params["recipe"])
-    if (original.source != "dlt" or original.view != "summary"
+    if (original != Recipe("dlt", view="summary", blocks=4, lr=1e-5, weighting="balanced")
             or [r["seed"] for r in params["checkpoints"]] != [17, 42, 97]):
         raise ValueError("Invalid DLT summary specification")
     recipe = Recipe(**{**params["recipe"], "view": "title"})

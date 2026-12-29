@@ -12,12 +12,22 @@ VADER 0.424. A separate test on 2,945 reader-vote labels gave a smaller
 advantage over TF-IDF. The code also scored 226,751 historical headlines and
 replayed the original BTC sentiment rule over 103 weeks.
 
+- [Adding article descriptions](docs/news_benchmark.md#does-the-description-help)
+  raised matched FinBERT macro-F1 from 0.4872 to 0.4984 on the reader-vote
+  task. The paired 95% interval for the difference includes zero.
+- [BTC replay](docs/news_benchmark.md#results-after-costs) used an earlier
+  model trained on human tone. Cumulative simulated returns after costs
+  were +246.64% using all headlines and +77.42% using BTC mentions, versus
+  +488.64% for buying and holding BTC. The tuned and pretrained models
+  took different positions in only four and six weeks respectively.
+
 [Results and limitations](docs/news_benchmark.md) · [Protocol](docs/news_protocol.md) · [Machine-readable scores](docs/benchmark/holdout.csv)
 
 For an offline, bilingual comparison, run `python -m news_lab.dashboard`
 from the repository root and open `news_output/comparison.html`. It uses only
 Python's standard library and the committed aggregate CSVs. Select the target,
-model and reference to inspect class errors and paired differences.
+model and reference to inspect class errors and paired differences. Switch
+between news filters to inspect the weekly BTC paths and disagreements.
 
 Use Python 3.13 in a virtual environment. The first command below installs
 the optional research dependencies. The second runs a short, real-data

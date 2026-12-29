@@ -30,6 +30,14 @@ def tone_recipe(decision):
     return params
 
 
+def transfer_chunks(frame):
+    """Bind each local prediction batch to the exact ordered IDs and headline text."""
+    for start in range(0, len(frame), 4096):
+        items = frame.iloc[start:start + 4096][["id", "title"]]
+        key = hashlib.sha256(items.to_json(orient="values").encode()).hexdigest()
+        yield start, items, key
+
+
 def score_later(frame, cache, selection, device="auto", batch_size=64, refresh=False):
     """Score once per seed and chunk. Only IDs and probabilities are cached."""
     from .train import Recipe, restore, verify_run
@@ -44,12 +52,7 @@ def score_later(frame, cache, selection, device="auto", batch_size=64, refresh=F
     device = resolve_device(device)
     path = cache / "transfer" / digest(selection) / device
     total = np.zeros((len(frame), 3), dtype=np.float64)
-    chunk_size = 4096
-    chunks = []
-    for start in range(0, len(frame), chunk_size):
-        items = frame.iloc[start:start + chunk_size][["id", "title"]]
-        key = hashlib.sha256(items.to_json(orient="values").encode()).hexdigest()
-        chunks.append((start, items, key))
+    chunks = list(transfer_chunks(frame))
     for checkpoint in params["checkpoints"]:
         seed = checkpoint["seed"]
         model = None
