@@ -31,6 +31,12 @@ python -m news_lab.benchmark
 python -m news_lab.archive --market
 ```
 
+On the tested macOS setup, a fresh Python 3.13 environment needed the system
+CA bundle for pip. If the install fails with `CERTIFICATE_VERIFY_FAILED` and
+`/etc/ssl/cert.pem` is your trusted bundle, use
+`python -m pip install --cert /etc/ssl/cert.pem -r requirements-news.txt`.
+For other environments use the trusted bundle for that system.
+
 See [training and evaluation commands](docs/news_benchmark.md#run-from-the-repository-root)
 to reproduce the supervised results. The research datasets and weights have
 [usage conditions](docs/news_benchmark.md#sources-and-use). Keep downloaded

@@ -43,6 +43,8 @@ Paired 95% percentile intervals come from 5,000 resamples of the same calendar w
 
 The original dictionary has 290 entries including 197 underscore phrases. Matching spaces and hyphens explicitly changed 7,719 compound scores and 3,135 class decisions across the full archive. Its small and inconsistent test gains do not support replacing the original dictionary by default.
 
+The [dictionary audit](benchmark/lexicon_audit.csv) examines tokens as seen by NLTK. Only 37 of 943 human-test headlines matched an original custom entry. Custom VADER changed 23 classifications, correcting 12 and introducing 8 errors. The remaining 3 changes were between two incorrect classes. On DLT, 497 of 2,945 headlines matched a term. Among 57 headlines where `upgrade` was the sole matching custom entry, the dictionary corrected 3 decisions and introduced 29 errors against the vote labels. These are descriptive findings from the held-out data. The dictionary was left unchanged.
+
 ### What still goes wrong
 
 - **Neutral news.** Tuned FinBERT classified 366 of 448 positive human examples correctly. It also mapped 139 of 363 neutral headlines to positive. The model's predicted positive share exceeds the human positive share. [Confusion counts](benchmark/confusion.csv)
@@ -99,6 +101,7 @@ python -m news_lab.sweep --phase pilot
 python -m news_lab.sweep --phase replicate
 python -m news_lab.benchmark --source both --stage select --with-training
 python -m news_lab.benchmark --source both --stage test --with-training
+python -m news_lab.lexicon_audit
 python -m news_lab.report --plot news_output/comparison.png
 ```
 
@@ -131,6 +134,21 @@ For the optional original-workflow audit, also install the original NLTK resourc
 ```bash
 python -m nltk.downloader stopwords wordnet punkt_tab vader_lexicon
 python -m news_lab.legacy --offline
+```
+
+### Optional description experiment
+
+Run the title stages first. This exploratory check adds the description
+to the DLT headline and trains an independent four-block ensemble. The
+context comparison also evaluates the matching four-block headline recipe.
+These runs never change the two-block model selected for the main test.
+
+```bash
+python -m news_lab.sweep --phase summary --source dlt
+python -m news_lab.benchmark --source dlt --view summary --stage select --with-training
+python -m news_lab.benchmark --source dlt --view summary --stage test --with-training
+python -m news_lab.context_check
+python -m news_lab.report --include-summary
 ```
 
 Use `--offline` on data and training commands after populating the relevant caches. Select `--device cpu`, `mps` or `cuda` if auto-detection is unsuitable. Leave `news_cache/`, `news_output/` and `demo_cache/` local. A missing checkpoint must be regenerated from the same recipe. Predictions can vary across hardware, library builds and training runs. The published results used Apple MPS.

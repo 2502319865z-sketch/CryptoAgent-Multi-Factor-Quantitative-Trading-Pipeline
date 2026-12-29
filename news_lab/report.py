@@ -84,6 +84,14 @@ def aggregate(output, target, include_summary=False):
         if (archive / f"{name}.csv").is_file():
             pd.read_csv(archive / f"{name}.csv").to_csv(target / f"{name}.csv", index=False,
                                                        float_format="%.7f")
+    if (output / "lexicon_audit.csv").is_file():
+        pd.read_csv(output / "lexicon_audit.csv").to_csv(target / "lexicon_audit.csv", index=False)
+    if include_summary and (output / "context_effect.csv").is_file():
+        pd.read_csv(output / "context_effect.csv").to_csv(target / "context_effect.csv", index=False,
+                                                          float_format="%.7f")
+    tuned = output / "coindesk-tuned" / "market_replay.csv"
+    if tuned.is_file():
+        pd.read_csv(tuned).to_csv(target / "transfer_replay.csv", index=False, float_format="%.7f")
 
 
 def plot_scores(summary, destination):

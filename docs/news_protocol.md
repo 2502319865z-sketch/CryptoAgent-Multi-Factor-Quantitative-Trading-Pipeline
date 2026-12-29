@@ -41,3 +41,14 @@ The seed-17 pilot suggested the last two, four or eight blocks. Repeat those thr
 Keep intermediate scores and checkpoint hashes in the local selection file. Publish the selected configuration, validation summaries, test aggregates and differences. Treat quantitative slices and probability reliability bins as diagnostics. Check near-repeats against both earlier windows using token-set Jaccard similarity of at least 0.85. Training never uses these similarity scores. Apply a block bootstrap to whole evaluation weeks, preserving partial boundary weeks. Zero-denominator class F1 is zero even in small slices.
 
 For the legacy coverage audit, use the complete December 2024 subset of the deduplicated archive. Compare decisions on the original body and original combined text, including neutral and length filters. This measures coverage and changes in decisions, with no accuracy claim. The alternate, fine-tuned historical replay is restricted to CryptoLin models and dates after its last observation. Keep this extension separate from the fixed-model replay.
+
+## Input sensitivity check
+
+The development procedure selected two blocks for the DLT headline benchmark.
+To avoid attributing a difference in trainable layers to the description,
+the exploratory input comparison uses the four-block, balanced, 1e-5 recipe
+from the original shortlist on both sides. It pairs each test ID with itself
+and uses the same three seeds. The two headline results are therefore distinct.
+Keep the original headline benchmark unchanged. The longer input has a
+128-token limit, while titles have a 64-token limit. The comparison includes
+that token-budget difference and each input's validation-selected epochs.
