@@ -1,0 +1,4 @@
+month,subset,n,coverage,basic_positive_rate,custom_positive_rate,original_binary_agreement,basic_vs_headline_positive_agreement,custom_vs_headline_positive_agreement,finbert_headline_neutral
+2024-12,all,7697,1.0000000,0.8295440,0.8394180,0.9155515,0.4696635,0.5671041,0.5082500
+2024-12,strong,7411,0.9628427,0.8566995,0.8718122,0.9171502,0.4540548,0.5517474,0.5062745
+2024-12,retained,5633,0.7318436,0.9036038,0.8920646,0.9437245,0.4347595,0.5165986,0.5252974

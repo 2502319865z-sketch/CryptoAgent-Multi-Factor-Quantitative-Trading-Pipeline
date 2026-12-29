@@ -4,6 +4,33 @@ An end-to-end research pipeline for building and evaluating cryptocurrency facto
 
 > **Research use only.** This repository is an experimental analytics project, not financial advice or a production trading system. Backtested performance does not guarantee future results.
 
+## Historical news benchmark
+
+**On 943 held-out human-labeled crypto headlines, fine-tuned FinBERT reached
+0.672 macro-F1.** Pretrained FinBERT scored 0.518, Custom VADER 0.430 and
+VADER 0.424. A separate test on 2,945 reader-vote labels gave a smaller
+advantage over TF-IDF. The code also scored 226,751 historical headlines and
+replayed the original BTC sentiment rule over 103 weeks.
+
+[Results and limitations](docs/news_benchmark.md) · [Protocol](docs/news_protocol.md) · [Machine-readable scores](docs/benchmark/holdout.csv)
+
+Use Python 3.13 in a virtual environment. The first command below installs
+the optional research dependencies. The second runs a short, real-data
+comparison with pretrained FinBERT and both original VADER dictionaries.
+No API key or training is required. The final command runs the larger archive
+and BTC replay. Add `--offline` after the first successful run.
+
+```bash
+python -m pip install -r requirements-news.txt
+python -m news_lab.benchmark
+python -m news_lab.archive --market
+```
+
+See [training and evaluation commands](docs/news_benchmark.md#run-from-the-repository-root)
+to reproduce the supervised results. The research datasets and weights have
+[usage conditions](docs/news_benchmark.md#sources-and-use). Keep downloaded
+articles and weights local.
+
 ## Live demo
 
 **[Open the CryptoAgent web application](https://ao1rmhklbtp7.trickle.host)**
@@ -19,6 +46,7 @@ The web interface was designed and built by Kengtao Wu. The deployment was verif
 - Builds equal-weighted and dollar-volume-weighted long, short, and long-short factor portfolios with pandas.
 - Collects CoinDesk news and scores it with VADER sentiment analysis.
 - Extends VADER with a crypto-specific custom lexicon.
+- Compares VADER and FinBERT on identical historical headlines, then fine-tunes separate models for human tone and community direction.
 - Creates overall and coin-level sentiment time series, BTC sentiment strategies, and diagnostic plots.
 - Tests lead/lag relationships between sentiment changes and BTC returns with cross-correlation and Granger tests.
 - Dynamically combines factor portfolios using rolling risk-adjusted scores, softmax weights, concentration limits, turnover controls, and transaction costs.
@@ -52,7 +80,10 @@ Sentiment indices + BTC sentiment strategies
 Cross-correlation and Granger diagnostics
 ```
 
-The market-factor and news branches are separate workflows. The extended sentiment workflow downloads its own BTC history and aligns those returns with weekly sentiment series; it does not reuse the Stage 1–2 market dataset automatically.
+The original market-factor and CoinDesk news drivers are separate workflows.
+The historical archive command reuses the extended demo's BTC candle cache and
+the original strategy and diagnostics functions. The synthetic smoke test
+below remains available for checking the original drivers.
 
 ## Repository structure
 
@@ -72,6 +103,8 @@ The market-factor and news branches are separate workflows. The extended sentime
 | `get_daily_ohlcv2.py` | Retrying OHLCV downloader used by the sentiment/BTC workflow. |
 | `news_pipeline.py` | Sentiment/return merge, differencing, cross-correlation, lag correlation, and Granger tests. |
 | `run_news_pipeline.py` | Driver for sentiment-versus-return diagnostics. |
+| `news_lab/` | Historical datasets, VADER and FinBERT scoring, model selection, holdout evaluation and BTC replay. |
+| `docs/benchmark/` | Aggregate results only, including class counts, paired intervals, validation seeds and archive coverage. |
 
 ## Research reports
 
