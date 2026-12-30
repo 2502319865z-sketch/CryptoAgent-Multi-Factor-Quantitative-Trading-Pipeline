@@ -50,20 +50,24 @@ def fetch(days):
 
 
 def read_prices(cache, key, offline=True, refresh=False):
+    return window_prices(cache, PRICE_WINDOWS[key], offline=offline, refresh=refresh)
+
+
+def window_prices(cache, window, *, offline=True, refresh=False):
+    """Apply identical checks to optional replays outside the primary calendar."""
     if offline and refresh:
         raise ValueError("Cannot refresh prices offline")
-    window = PRICE_WINDOWS[key]
     days = pd.date_range(window.start, window.end)
     path = cache / "stability" / f"BTC-USD_{window.start}_{window.end}.csv"
     if not path.exists() or refresh:
         if offline:
-            raise FileNotFoundError(f"Missing {path}. Run python -m news_lab.robust_prices once.")
+            raise FileNotFoundError(f"Missing {path}. Fetch the requested price window online once.")
         close = fetch(days)
         data = close.rename("close").to_csv(index_label="date", float_format="%.8f").encode()
         parsed = pd.read_csv(BytesIO(data), index_col=0, parse_dates=True).close
         np.testing.assert_allclose(parsed, close, rtol=0, atol=1e-9)
         if path.exists() and path.read_bytes() != data:
-            raise ValueError(f"Revised BTC candles for {key}. Inspect before replacing the cache.")
+            raise ValueError(f"Revised BTC candles for {path.name}. Inspect before replacing the cache.")
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:

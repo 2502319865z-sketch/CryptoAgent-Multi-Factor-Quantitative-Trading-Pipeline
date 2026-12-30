@@ -115,3 +115,29 @@ the first 14 comparisons. Do not change the rule or choose parameters on these d
   missing days and exposure. A lower gap caused by near-zero activity is inconclusive.
   Compare the three short-window archives pairwise with prices held fixed, regardless
   of whether their relative wealth gaps improve. No vendor is promoted to the default.
+
+## Sparse coverage follow-up after observing the late-2026 results
+
+The observed-date checks showed low activity. Keep them unchanged. In a separate
+ablation, remove just the count smoother and set every paired, non-tied vote to
+±0.20, retaining the daily coverage cap. Do not search for a new smoothing
+constant. Use exactly the same inputs after publisher-local deduplication. Test
+both the 14 earlier comparisons and the eight late-2026 comparisons, report
+activity, risk, matched controls, costs and single-source gaps. Preserve all
+failures. Also report the mean of the daily coverage ceiling and how much of
+the original absolute news size this permits. This is an upper bound for
+methods that require every day, go flat on any gap and retain a 0.20
+one-deletion bound throughout a chain of deletions.
+
+As a separate test of a whole feed switch, use the three later, common-date
+archives in one portfolio alongside the four earlier archives in their own
+periods. Compare equal allocations under two outage policies, one that keeps
+a missing allocation at zero and one that distributes it to surviving feeds.
+Measure single and pair outages for both periods of the earlier four-archive
+replay and the late-2026 comparison. For a second dependence check, group
+outlets that share identical normalized source IDs across the four earlier
+archives, then remove a group everywhere at once. Treat this as a lower
+bound on the identity matching problem. Different spellings, syndication,
+ownership and correlated events remain unresolved. Do not assume an ID
+identifies a corporate entity. Keep all diagnostics separate from the
+primary rules and the fixed follow-up.
