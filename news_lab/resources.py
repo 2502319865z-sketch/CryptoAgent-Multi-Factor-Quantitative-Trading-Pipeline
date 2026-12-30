@@ -59,8 +59,9 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def ensure(cache: Path, key: str, offline: bool) -> Path:
-    asset = ASSETS[key]
+def ensure(cache: Path, key: str, offline: bool, *, asset: Resource | None = None) -> Path:
+    """Extra research archives are opt-in and never downloaded by the original demo."""
+    asset = ASSETS[key] if asset is None else asset
     path = cache / key
     if path.is_file():
         if digest(path) != asset.sha256:
