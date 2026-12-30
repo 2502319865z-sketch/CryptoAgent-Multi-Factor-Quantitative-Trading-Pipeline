@@ -13,7 +13,9 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from .resources import digest
-from .robust_feeds import WINDOWS
+from .robust_feeds import WINDOWS, Window
+
+PRICE_WINDOWS = {**WINDOWS, "legacy": Window("coindesk", "2020-01-01", "2021-12-29")}
 
 ENDPOINT = "https://api.exchange.coinbase.com/products/BTC-USD/candles"
 
@@ -50,7 +52,7 @@ def fetch(days):
 def read_prices(cache, key, offline=True, refresh=False):
     if offline and refresh:
         raise ValueError("Cannot refresh prices offline")
-    window = WINDOWS[key]
+    window = PRICE_WINDOWS[key]
     days = pd.date_range(window.start, window.end)
     path = cache / "stability" / f"BTC-USD_{window.start}_{window.end}.csv"
     if not path.exists() or refresh:
@@ -74,7 +76,7 @@ def read_prices(cache, key, offline=True, refresh=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=Path("news_cache"))
-    parser.add_argument("--periods", nargs="+", choices=list(WINDOWS), default=list(WINDOWS))
+    parser.add_argument("--periods", nargs="+", choices=list(PRICE_WINDOWS), default=list(PRICE_WINDOWS))
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--refresh", action="store_true")
     args = parser.parse_args()

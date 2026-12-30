@@ -1,0 +1,206 @@
+"""Build an offline bilingual source stress report from aggregate CSVs only.
+
+The independent pure-Python replay also checks every published single-source
+path. No price fetch, class labels, article text, credentials or model imports.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from datetime import date, timedelta
+import json
+from math import isclose, isfinite, prod, sqrt
+from pathlib import Path
+from statistics import stdev
+
+RULES = ("original", "guarded", "adaptive", "bounded")
+MODES = ("signal", "overlay")
+ROOT = Path(__file__).resolve().parents[1] / "docs/stability"
+STRINGS = {"window", "scope", "source", "rule", "start", "end", "kind", "archive_feed",
+           "first_news", "last_news", "week_ending", "substitute", "calendar", "mode", "seed", "policy", "worst_ending", "model"}
+
+
+def rows(folder, name, *, sparse=False):
+    with (folder / (name + ".csv")).open(encoding="utf-8", newline="") as stream:
+        for row in csv.DictReader(stream):
+            result = {}
+            for key, v in row.items():
+                if key.endswith("_sha256"):
+                    continue
+                if key in STRINGS or sparse or (key == "removed" and "policy" in row):
+                    result[key] = v
+                elif v:
+                    val = float(v)
+                    if not isfinite(val):
+                        raise ValueError(f"Non-finite value in {name} / {key}")
+                    result[key] = int(val) if val.is_integer() else val
+            yield result
+
+
+def check(value, expected, field):
+    if not isclose(value, expected, abs_tol=2e-8, rel_tol=1e-8):
+        raise ValueError(f"Inconsistent {field}: {value} vs {expected}")
+
+
+def replay(market, weights, cost=10):
+    """Independently reproduce the target-turnover convention and final liquidation."""
+    previous, total = 0., 0.
+    path = []
+    for i, (change, w) in enumerate(zip(market, weights, strict=True)):
+        if not -1 <= w <= 1:
+            raise ValueError("Unbounded position")
+        traded = abs(w - previous) + (abs(w) if i == len(weights) - 1 else 0.)
+        previous = w
+        total += traded
+        path.append(change * w - (traded * cost / 10000))
+    return path, total
+
+
+def value(path):
+    return prod(1 + item for item in path)
+
+
+def positions(changes, original):
+    held, seen = original.copy(), set()
+    for pair in changes.split():
+        week, position = pair.split("=")
+        index = int(week) - 1
+        if not 0 <= index < len(original) or index in seen:
+            raise ValueError("Invalid or repeated week index")
+        seen.add(index)
+        held[index] = float(position)
+    return held
+
+
+def validate(info, weeks, paths, summary, mode, rule):
+    """Reconcile full results, every removal, worst wealth gap, range and number of flips."""
+    prices = [r["btc_return"] for r in weeks]
+    plain = [r[rule] for r in weeks]
+
+    def convert(sig):
+        return [.5 + .25 * w for w in sig] if mode == "overlay" else sig
+
+    held = convert(plain)
+    path, turnover = replay(prices, held)
+    if mode == "signal":
+        for ret, row in zip(path, weeks):
+            check(ret, row[rule + "_net"], "weekly return")
+    else:
+        half = value(replay(prices, [.5] * len(prices))[0])
+        check(half - 1, summary["half_net"], "constant base")
+        check(value(path) - half, summary["contribution"], "overlay contribution")
+        original = [w["original"] for w in weeks]
+        scale = summary["news_scale"]
+        check(sum(map(abs, plain)), sum(map(abs, original))*scale, "matched news scale")
+        def benchmark(target):
+            return value(replay(prices, [.5 + .25*scale*z for z in target])[0])
+        control = benchmark(original)
+        check(control - 1, summary["scaled_original_net"], "scaled original")
+        check(max(abs(benchmark(positions(src["original"], original))/control - 1)
+                  for src in paths), summary["scaled_original_gap"], "matched worst gap")
+    peak = nav = 1.
+    dd = 0.
+    for r in path:
+        nav *= 1 + r
+        peak = max(peak, nav)
+        dd = min(dd, nav / peak - 1)
+    for bps in (0, 5, 25):
+        check(value(replay(prices, held, bps)[0]) - 1, summary[f"net_{bps}bps"], "cost sensitivity")
+    nets, changes, flips = [], [], 0
+    for src in paths:
+        alt = convert(positions(src[rule], plain))
+        alt_nav = value(replay(prices, alt)[0])
+        gap = alt_nav / nav - 1
+        check(gap, src[rule + ("_gap" if mode == "signal" else "_overlay_gap")], "source impact")
+        move = max(abs(x-y) for x, y in zip(alt, held))
+        reverse = sum(x*y < 0 for x, y in zip(alt, held))
+        if mode == "signal":
+            check(reverse, src[rule + "_reversals"], "reversals")
+            check(move, src[rule + "_max_move"], "position change")
+        if rule == "bounded" and move > (.2 if mode == "signal" else .05) + 1e-9:
+            raise ValueError("Exceeded source limit")
+        flips += reverse
+        nets.append(alt_nav - 1)
+        changes.append(move)
+    results = dict(net_return=nav-1, turnover=turnover, drawdown=dd, volatility=stdev(path)*sqrt(52),
+                   exposure=sum(map(abs, held))/len(held), active=sum(bool(w) for w in held),
+                   min_net=min(nets), max_net=max(nets), scenarios=len(paths), max_move=max(changes),
+                   worst_gap=max(abs((1+n)/nav-1) for n in nets), reversals=flips)
+    for key, actual in results.items():
+        check(actual, summary[key], f"{info['window']}/{info['scope']}/{mode}/{rule}/{key}")
+
+
+def packet(folder):
+    """Validate the full public study or a local subset built by source_study."""
+    info = list(rows(folder, "inputs"))
+    studies = {}
+    for meta in info:
+        window, scope = meta["window"], meta["scope"]
+        if (scope not in {"all", "btc"} or not window.isascii() or not window.isalnum()
+                or scope in studies.get(window, {})):
+            raise ValueError("Unexpected period or scope")
+
+        def select(name, sparse=False):
+            return [r for r in rows(folder, name, sparse=sparse)
+                    if r.get("window", window) == window and r["scope"] == scope]
+
+        series = "reference" if window == "reference" else "checks"
+        weeks = select("weekly_" + series)
+        start = date.fromisoformat(meta["start"])
+        if (not weeks or len(weeks) != meta["returns"] or start.weekday() != 2
+                or weeks[-1]["week_ending"] != meta["end"]
+                or any((start + timedelta(weeks=j+1)).isoformat() != row["week_ending"]
+                       for j, row in enumerate(weeks))):
+            raise ValueError("Inconsistent weekly calendar")
+        source_rows = select("sources_" + window)
+        sources = {r["source"]: r for r in source_rows}
+        paths = select(f"paths_{series}_{scope}", sparse=True)
+        if (len(source_rows) != len(sources) or len(sources) != meta["sources"] or len(paths) != len(sources)
+                or {r["source"] for r in paths} != set(sources)
+                or sum(r["articles"] for r in sources.values()) != meta["articles"]):
+            raise ValueError("Missing or duplicated source")
+        for path in paths:
+            path.update(sources[path["source"]])
+        tables = {}
+        for mode, name in zip(MODES, ("summary", "overlay")):
+            table = {r["rule"]: r for r in select(name)}
+            for rule in RULES:
+                validate(meta, weeks, paths, table[rule], mode, rule)
+            if mode == "signal":
+                for rule in RULES[1:]:
+                    check(table[rule]["exposure"], table["matched_" + rule]["exposure"], "matched exposure")
+                check(table["buy_hold"]["net_return"],
+                      value(replay([r["btc_return"] for r in weeks], [1.] * len(weeks))[0])-1, "buy/hold")
+            tables[mode] = table
+        outage = {}
+        for mode, names in (("signal", ["outages", "group_outages"]), ("overlay", ["overlay_outages"])):
+            outage[mode] = [row for name in names for row in select(name) if row["rule"] in RULES]
+            if len(outage[mode]) != 4 * len(RULES):
+                raise ValueError("Missing outage check")
+        swaps = select("feed_swap") if (folder / "feed_swap.csv").exists() else []
+        vendor_name = "vendor_outages_" + window
+        vendor = select(vendor_name) if (folder / (vendor_name + ".csv")).exists() else []
+        rolling = select("rolling") if (folder / "rolling.csv").exists() else []
+        studies.setdefault(window, {})[scope] = dict(
+            info=meta, weeks=weeks, sources=paths, tables=tables, outage=outage, swaps=swaps,
+            drift=select("drift"), vendor=vendor, rolling=rolling)
+    if not studies or any(set(p) != {"all", "btc"} for p in studies.values()):
+        raise ValueError("Both headline scopes required")
+    return studies
+
+
+def render(folder, output):
+    data = packet(folder)
+    payload = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    template = Path(__file__).with_name("stability.html").read_text(encoding="utf-8")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(template.replace("{{STUDIES}}", payload.replace("<", r"\u003c")), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--folder", type=Path, default=ROOT)
+    parser.add_argument("--output", type=Path, default=Path("news_output/stability.html"))
+    args = parser.parse_args()
+    render(args.folder, args.output)
+    print(f"Validated single-source paths and wrote {args.output}")

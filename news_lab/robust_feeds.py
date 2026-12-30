@@ -56,11 +56,22 @@ SWITCHES = {
     for key in ("reference", "earlier") for feed in ("yahoo", "dlt")
 }
 SWITCHES.update({f"panic_{key}": replace(WINDOWS[key], feed="panic")
-                 for key in ("reference", "yahoo")})
+                 for key in ("reference", "earlier", "yahoo")})
 PERIODS = {**WINDOWS, **SWITCHES}
 PANIC_ROOT = ("https://raw.githubusercontent.com/nirholas/cryptocurrency.cv/"
               "112fde377b628f88f6d20cacaf64fdbb50748c28/articles/")
 MONTHS = {
+    "2022-01.jsonl": "3eab39d7d84f5dd1e9593c3cbaa1adafaaad06b657f26c59310ec74efeffdfd2",
+    "2022-02.jsonl": "4572918aa211a513a908074c43e8c0f37ddbe5538a9162d87734ed6491b6ff3d",
+    "2022-03.jsonl": "c221c8d457311d32050bb3821d888c24a44aef801dd39ac95e667cca78ef5c7b",
+    "2022-04.jsonl": "7c35c0866b3c9bb75c6304ea6f4b2eeebe4938fac88334439e060eb66906caef",
+    "2022-05.jsonl": "cadffb4f5292a9f267381ec9142434bc992b029372f4f657c3ab3355d74cfb64",
+    "2022-06.jsonl": "571e83322ed354d34b674e1c079551946eae0fbeab47b4053f978697a46b755e",
+    "2022-07.jsonl": "88fadca9a925e722edab6fdfc7b2a32260a81971990991821b859e461f33e581",
+    "2022-08.jsonl": "1808b76ef92e8bd94733f140ed97574741fcf6b54326c3ca0aa7705e34fa0b0e",
+    "2022-09.jsonl": "3d7b48bea664a84fc2471e0480dde2cffb5899f93360f5376e59ea6575cea9a3",
+    "2022-10.jsonl": "b0a6b7f7c0454b5de77ac5658cafcb307b2539b411a5b05bd9acb13c09a2dd89",
+    "2022-11.jsonl": "7e767f2e2992c107a3eba9243f8c17f390d1e5ccf4400d7cba7c87700ad61b01",
     "2022-12.jsonl": "70b41e3280d2f2313da8129540dee0d25fa744a5c0a0ee5e58b7ce23f415e85c",
     "2023-01.jsonl": "7b59ea5735bb4909e02e11b7971279bf60849b5d828a82419e7e8653e142c594",
     "2023-02.jsonl": "bd9fb5a397c17ee3367e46626aabb300c56e7582b468975faf4d8200f8ce8da8",

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="A local replay of news-source disruptions in a weekly BTC strategy.">
+<title>CryptoAgent · 新闻来源压力测试</title>
+<style>
+:root{--ink:#112f37;--dim:#49666d;--jade:#006959;--pale:#e5f4ef;--line:#d6e0dd;--paper:#fff;--rust:#a24420;--sand:#fff3df;--blue:#405da0;--grid:#edf1ef}
+*{box-sizing:border-box}body{margin:0;background:#f5f7f4;color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header,footer{max-width:1170px;margin:auto;padding:0 30px}header,footer,.between,.wordmark,.key{display:flex;align-items:center;justify-content:space-between;gap:14px}header{padding-top:19px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.wordmark{font-size:19px;font-weight:760;letter-spacing:-.4px;justify-content:flex-start;gap:10px}.wordmark svg{width:34px;height:34px}
+small,.muted,footer,.kicker,figcaption{color:var(--dim);font-size:13px}.kicker{letter-spacing:1.5px;font-weight:700;text-transform:uppercase}.wordmark small{font-weight:550;letter-spacing:0;padding-left:14px;border-left:1px solid var(--line);margin-left:6px}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(27px,3.45vw,42px);line-height:1.22;letter-spacing:-1.1px;margin:11px 0 12px}h2{font-size:21px;line-height:1.35;letter-spacing:-.35px}h3{font-size:16px;margin-bottom:5px}p{max-width:94ch}.intro{margin:28px 0 24px}.intro p{font-size:16px;color:var(--dim)}strong{font-weight:680}button,select,input{font:inherit}button,select,summary,input[type=range]{cursor:pointer}button,select{color:var(--ink);background:var(--paper);border:1px solid #bccdca;border-radius:7px;padding:7px 13px;min-height:39px;font-size:14px;font-weight:590}button:hover,select:hover{border-color:var(--jade)}button[aria-pressed=true],button.active{background:var(--jade);border-color:var(--jade);color:white}button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,svg:focus-visible,a:focus-visible{outline:3px solid #e49b33;outline-offset:3px}
+.controls{display:grid;grid-template-columns:1.25fr .96fr 1.09fr;gap:24px;align-items:end;margin-bottom:12px}label,.cap{display:block;font-size:13px;color:var(--dim);font-weight:650;margin-bottom:6px}.controls select,.seg,select{width:100%;max-width:100%;min-width:0}.seg{display:flex;gap:5px}.seg button{flex:auto;padding-inline:8px}.metadata{display:flex;align-items:center;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--dim);margin:2px 0 15px}.metadata b{color:var(--ink)}.tag{background:var(--pale);color:var(--jade);padding:1px 8px;border-radius:4px;font-weight:650}.note{background:#eaf1f1;padding:12px 16px;border-left:3px solid var(--jade);font-size:14px;color:#294f55;line-height:1.6}.caution{background:var(--sand);color:#73430e;border-color:#b56622}.box{margin:18px 0 0;border:1px solid var(--line);border-radius:13px;background:var(--paper);padding:22px 25px}.headline{background:#103941;color:#fff;padding:24px 25px;border-radius:13px;overflow:hidden}
+.headline .kicker{color:#b4e8dc;letter-spacing:.7px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:19px;margin-top:16px}.stat:not(:first-child){border-left:1px solid #39616a;padding-left:22px}.stat .label{font-size:13px;color:#d0e2e4;font-weight:530}.stat b{display:block;font:550 clamp(26px,3vw,36px)/1.4 "Avenir Next",system-ui,sans-serif;letter-spacing:-1px;color:#fff}.stat:first-child b{color:#88edd3}.stat span{color:#c4d9dc;font-size:13px}.explain{border-top:1px solid #39616a;padding-top:13px;margin-top:18px;color:#e7f3f1;line-height:1.6;font-size:14px}.subtitle{margin-top:6px;font-size:14px;color:var(--dim)}.num{color:var(--jade);font-size:12px;letter-spacing:1px;vertical-align:middle;margin-right:9px}
+.scroll{overflow-x:auto;overscroll-behavior-x:contain;margin:16px 0 13px}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}td,th{text-align:right;border-bottom:1px solid var(--grid);padding:10px 12px}th{background:#f3f6f4;color:var(--dim);font-size:12px;font-weight:620}td:first-child,th:first-child{text-align:left}tbody tr:last-child td{border-bottom:0}tr.chosen td{background:var(--pale);color:var(--jade);font-weight:670}td button{border:0;background:transparent;color:var(--jade);padding:3px 6px;font-weight:650;min-height:30px}td button[aria-pressed=false]{color:var(--ink)}td button:hover{text-decoration:underline;text-underline-offset:4px}.bar{display:inline-block;vertical-align:middle;width:76px;background:#e1e8e6;height:7px;margin-right:10px;position:relative;border-radius:2px}.bar i{display:block;height:100%;background:#709394;border-radius:2px}.chosen .bar i{background:var(--jade)}.arr{color:var(--dim)}.down{color:var(--jade);font-weight:670}.up{color:var(--rust);font-weight:660}.subtle{font-size:13px;color:var(--dim);line-height:1.7}.divider{margin:21px 0 17px;border-top:1px solid var(--line)}
+.selector{display:grid;grid-template-columns:minmax(190px,1fr) auto;gap:8px;align-items:end;min-width:340px;max-width:100%}.selector label{min-width:0;margin:0}.selector select{display:block;margin-top:5px}.selector button{white-space:nowrap}.impact{font-size:14px;margin:14px 0;padding:11px 14px;background:#f5f7f4;border-radius:7px}.impact b{color:var(--jade)}
+.key{flex-wrap:wrap;justify-content:flex-start;gap:7px 24px;font-size:13px;color:var(--dim);margin:12px 0 0}.key span:before{content:"";display:inline-block;width:18px;border-top:3px solid var(--jade);margin-right:7px;vertical-align:middle}.key span.dash:before{border-top:3px dashed var(--rust)}.key span.gray:before{border-top:2px dotted #82999d}
+figure{margin-top:5px}#chart{display:block;width:100%;height:278px;touch-action:pan-y}#range{width:100%;accent-color:var(--jade);margin:0;display:block;height:26px}#chart text{fill:var(--dim);font-size:12px;font-family:inherit}#cursor{stroke:var(--dim);stroke-width:1}#readout{display:flex;gap:7px 24px;flex-wrap:wrap;justify-content:space-between;color:var(--dim);font-size:14px;padding:12px 0 4px}#readout b{color:var(--ink)}.dual{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.faint{background:#f4f7f6;padding:14px 16px;border-radius:9px;font-size:14px}.faint strong{color:var(--jade)}
+details{margin-top:16px}@media(max-width:740px){.scroll::after{content:"左右滑动查看完整表格  ↔";color:var(--dim);font-size:12px;display:block;position:sticky;left:0;width:max-content;padding:6px 0 0}html[lang="en"] .scroll::after{content:"Swipe to see more columns  ↔"}}summary{font-weight:660;color:var(--jade)}details p,details ul{margin:10px 0 0;font-size:14px;color:var(--dim)}li+li{margin-top:6px}a{color:var(--jade);text-underline-offset:3px}footer{padding-top:24px;padding-bottom:38px;flex-wrap:wrap}footer a{font-weight:600}.hide,[hidden]{display:none!important}
+@media(max-width:930px){.controls{gap:13px;grid-template-columns:1.18fr 1fr 1fr}.seg button{font-size:13px}.stat:not(:first-child){padding-left:13px}.stats{gap:10px}.stat b{font-size:26px}.box,.headline{padding:18px}.between{flex-wrap:wrap}.selector{min-width:0;width:100%;grid-template-columns:1fr auto}.wordmark small{display:none}.bar{width:42px}main,header,footer{padding-inline:20px}}
+@media(max-width:740px){.controls{grid-template-columns:1fr 1fr}.controls>div:first-child{grid-column:1/-1}.seg button{padding:6px 4px}.stats{grid-template-columns:1fr 1fr;gap:12px}.stat:nth-child(3){padding-left:0;border:0}.stat b{font-size:27px}.dual{grid-template-columns:1fr}.intro{margin:21px 0 17px}.intro p{font-size:14px}h2{font-size:18px}.box,.headline{padding:15px}.headline .kicker{font-size:12px}.bar{width:40px}#chart{height:230px}td,th{padding:9px 10px}.scroll table{font-size:13px}.scroll td:first-child,.scroll th:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:2px 0 0 #e5ece8}.scroll th:first-child{background:#f3f6f4}.scroll tr.chosen td:first-child{background:var(--pale)}.metadata{gap:4px 10px}#readout{gap:5px 15px}.key{gap:7px 16px}}
+@media(max-width:530px){main,header,footer{padding-inline:13px}.headline,.box{padding:13px}.wordmark{font-size:17px}.controls{grid-template-columns:1fr;gap:10px}.seg button{font-size:14px}.stat .label,.stat span{font-size:12px}.stat b{font-size:24px}.stat:not(:first-child){padding-left:10px}.stat:nth-child(3){padding-left:0}.stats{gap:12px 7px}.between{gap:10px}.selector{grid-template-columns:minmax(0,1fr) auto}.selector button{font-size:13px;padding-inline:8px}.subtle,.metadata,.subtitle{font-size:13px}.note,.impact,.explain{font-size:13px}.num{margin-right:6px}#chart{height:210px}h1{font-size:27px}}
+@media print{body{background:white}main,header,footer{max-width:none;padding-inline:0}.box{break-inside:avoid}#lang,#range,.selector button{display:none}.headline,button{print-color-adjust:exact;-webkit-print-color-adjust:exact}.scroll{overflow:visible}td,th{font-size:10px;padding:5px}.bar{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wordmark"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#006959"/><path d="M8 23l7-9 6 6 7-10M8 28h20" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="28" cy="10" r="3" fill="#91e5ce"/></svg>CryptoAgent <small id="edition"></small></div><button id="lang">English</button></header>
+<main>
+<div class="intro"><div class="kicker" id="badge"></div><h1 id="title"></h1><p id="intro"></p></div>
+<section class="controls">
+<div><label for="period" id="pLabel"></label><select id="period"></select></div>
+<div><span class="cap" id="sLabel"></span><div class="seg" id="scope" role="group" aria-labelledby="sLabel"><button id="all"></button><button id="btc"></button></div></div>
+<div><span class="cap" id="mLabel"></span><div class="seg" id="mode" role="group" aria-labelledby="mLabel"><button id="overlay"></button><button id="signal"></button></div></div>
+</section>
+<div class="metadata" id="meta"></div>
+<div class="headline" aria-live="polite"><div class="kicker" id="lead"></div><div class="stats" id="stats"></div><div class="explain" id="explain"></div></div>
+<div class="note caution" id="caution" hidden></div>
+<section class="box">
+<h2 id="h1"></h2><p id="n1" class="subtitle"></p>
+<div class="scroll"><table id="rules"></table></div>
+<div class="note" id="ruleInfo"></div>
+<p id="control" class="subtle" style="margin-top:12px"></p></section>
+<section class="box" id="inspect">
+<div class="between"><div><h2 id="h2"></h2><p id="n2" class="subtitle"></p></div>
+<div class="selector"><label><span id="sourceLabel"></span><select id="source"></select></label><button id="worst"></button></div></div>
+<div class="impact" id="impact"></div>
+<div class="key"><span id="fullKey"></span><span class="dash" id="gapKey"></span><span class="gray" id="baseKey"></span></div>
+<figure><svg id="chart" role="img"></svg><input id="range" type="range" min="0" step="1"><div id="readout" aria-live="polite"></div><figcaption id="chartNote"></figcaption></figure>
+<div id="case" class="dual"></div></section>
+<section class="box"><h2 id="h3"></h2><p id="n3" class="subtitle"></p><div class="scroll"><table id="stress"></table></div><div class="note" id="roll"></div></section>
+<section class="box" id="swapBox"><h2 id="h4"></h2><p id="n4" class="subtitle"></p><div class="scroll"><table id="swap"></table></div><p class="subtle" id="swapNote"></p>
+<div id="vendors"><div class="divider"></div><h3 id="vendorTitle"></h3><p id="vendorInfo" class="subtle"></p><div class="scroll"><table id="outage"></table></div><p class="note" id="vendorNote"></p></div></section>
+<section class="box"><h2 id="h5"></h2><p id="n5" class="subtitle"></p><div class="scroll"><table id="windows"></table></div><p id="multi" class="note"></p></section>
+<section class="box"><h2 id="h6"></h2><details open><summary id="costLabel"></summary><div class="scroll"><table id="fees"></table></div><p class="subtle" id="drift"></p></details><details><summary id="methodLabel"></summary><div id="method"></div></details></section>
+</main>
+<footer><span id="endnote"></span><a id="evidence" href="https://github.com/2502319865z-sketch/CryptoAgent-Multi-Factor-Quantitative-Trading-Pipeline/blob/v2-development/docs/source_stability.md" target="_blank" rel="noopener"></a></footer>
+<script id="data" type="application/json">{{STUDIES}}</script>
+<script>
+'use strict'
+const D=JSON.parse(document.getElementById('data').textContent), $=id=>document.getElementById(id)
+const keys=['original','guarded','adaptive','bounded'], periods=Object.keys(D)
+let zh=true, period=periods[0], mode='overlay', scope='all', rule='bounded', vendor='', chartState=null
+const L=(cn,en)=>zh?cn:en
+const fmt=(v,d=2)=>Number(v).toFixed(d).replace('-','−')
+const pct=(v,plus=false)=>v==null?'—':(plus&&v>0?'+':'')+fmt(v*100)+'%'
+const pp=(v,plus=false)=>v==null?'—':(plus&&v>0?'+':'')+fmt(v*100)+L(' 个百分点',' pp')
+const count=x=>x.toLocaleString('en-US')
+const text=(id,v)=>{$(id).textContent=v}
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const names=()=>zh?['原规则','一致才交易','自适应','单源限权']:['Original','Guarded','Adaptive','Capped']
+const nm=k=>names()[keys.indexOf(k)]
+const feed=k=>({panic:'CryptoPanic',coindesk:'CoinDesk Data',yahoo:'Yahoo Finance',dlt:'DLT',katelabs:'katelabs',argus:'Argus'})[k]||k
+const labels=()=>({reference:L('2023–24 · 原样本','2023–24 · Reference'),earlier:'2022',tail:L('2025 · 年初','2025 · Jan–Feb'),yahoo:L('2025 · 上半年','2025 · Jan–Jun'),challenge:L('2025 · 6–12 月','2025 · Jun–Dec'),katelabs:L('2026 · 2–5 月','2026 · Feb–May'),argus:L('2026 · 5–7 月','2026 · May–Jul')})
+const report=()=>D[period][scope], M=()=>report().info, T=()=>report().tables[mode], overlay=()=>mode==='overlay'
+const price=(v)=>overlay() ? .5+.25*v : v
+const table=(id,heads,rows)=>{$(id).innerHTML='<thead><tr>'+heads.map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr class="'+(r.chosen?'chosen':'')+'">'+r.cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>'}
+const diff=(value,base)=>'<span class="'+(value<base?'down':value>base?'up':'')+'">'+pct(value)+'</span>'
+const heading=(i,value)=>{$('h'+i).innerHTML='<span class="num">0'+i+'</span>'+value}
+function staticText(){
+ document.documentElement.lang=zh?'zh-CN':'en'
+ document.title='CryptoAgent · '+L('新闻来源压力测试','News source stress test')
+ text('lang',L('English','简体中文'));text('edition',L('研究报告   /   BTC 新闻策略','Research   /   BTC news strategy'))
+ text('badge',L('历史回测    /    2026.12.30','Historical replay   /   30 Dec 2026'))
+ text('title',L('少一家新闻来源，BTC 回测会变多少？','What changes when a news source goes missing?'))
+ text('intro',L('用相同的 BTC 行情、微调版 FinBERT 和交易成本，比较四种仓位规则。单家媒体的影响可以限制，换掉整个新闻库仍可能改变结论。','Four sizing rules share the same BTC prices, tuned FinBERT scores and fees. A cap limits a single publisher’s influence. Changing the archive can still change the result.'))
+ text('pLabel',L('历史窗口','Replay window'));text('sLabel',L('标题范围','Headline coverage'));text('mLabel',L('仓位设置','Position design'))
+ text('all',L('全部新闻','All headlines'));text('btc',L('仅 BTC 标题','BTC mentions'));text('overlay',L('基础仓位＋新闻','BTC + news'));text('signal',L('纯新闻多空','News long/short'))
+ const sorted=['reference','earlier','tail','yahoo','challenge','katelabs','argus'].filter(k=>periods.includes(k))
+ $('period').replaceChildren(...sorted.map(k=>new Option(labels()[k]+' · '+feed(D[k].all.info.archive_feed),k)))
+ $('period').value=period
+ heading(1,L('比较交易规则','Compare sizing rules'));heading(2,L('模拟移除一家来源','Remove a single source'));heading(3,L('断供时间和范围','Duration and scope of outages'))
+ heading(4,L('更换整个新闻库','Switch the entire archive'));heading(5,L('换一段行情再看','Check other market windows'));heading(6,L('成本和研究边界','Costs and limitations'))
+ text('sourceLabel',L('移除的来源，按影响排序','Omitted source, ordered by impact'))
+ text('worst',L('最大偏差','Largest gap'));text('fullKey',L('完整新闻','Full feed'));text('gapKey',L('移除该来源','Source removed'))
+ text('chartNote',L('起始净值为 1。拖动滑块或按方向键查看每周净值和当周持仓。净值已扣费。','Wealth starts at 1. Use the slider or arrow keys for weekly positions and wealth after fees.'))
+ text('costLabel',L('不同费率下的累计净收益','Cumulative net return at different fees'))
+ text('methodLabel',L('数据、计算方法与局限','Data, calculations and limitations'))
+ text('endnote',L('历史研究用途 · 无实盘交易 · 所有计算均在本地完成','Historical research · No live trading · Calculated locally'))
+ text('evidence',L('查看 GitHub 研究报告 ↗','Research notes on GitHub ↗'))
+}
+function overview(){
+ const a=M(), current=T()[rule], before=T().original, long=report().tables.signal[rule]
+ for(const id of ['all','btc','signal','overlay'])$(id).setAttribute('aria-pressed',String(id===mode||id===scope))
+ const news=feed(a.archive_feed)
+ $('meta').innerHTML=['<b>'+a.start+' → '+a.end+'</b>',a.returns+L(' 周',' weeks'),count(a.articles)+L(' 条新闻',' headlines'),a.sources+L(' 个来源',' sources'),L('覆盖 ','Coverage ')+a.covered+'/'+a.days+L(' 天',' days'),'<span class="tag">'+L('单边费率 0.10%','10 bps per unit')+'</span>'].map(s=>'<span>'+s+'</span>').join('')
+ text('lead',nm(rule)+'   /   '+news+'   /   '+L('逐个删除来源，与该规则的完整新闻结果比','Remove one source at a time and compare with the same rule on the full feed'))
+ const stats=[
+ ['worst_gap',L('最大期末净值偏差','Worst wealth gap')],
+ ['net_return',L('累计净收益','Cumulative return')],
+ ['drawdown',L('最大回撤','Max drawdown')],
+ ['volatility',L('年化波动率','Annualized volatility')]]
+ $('stats').innerHTML=stats.map(([k,label])=>'<div class="stat"><div class="label">'+label+'</div><b>'+pct(current[k],k==='net_return')+'</b><span>'+L('原规则 ','Original ')+pct(before[k],k==='net_return')+'</span></div>').join('')
+ const power=overlay()?L('以 50% BTC 为基础，新闻最多增减 25 个百分点。','A 50% BTC base can move by up to 25 percentage points with news. '):L('新闻决定多空方向和仓位，范围为 −100% 至 +100%。','News sets the entire position from −100% to +100%. ')
+ const alpha=overlay()?L('同期固定 50% BTC 收益为 ','A constant 50% BTC position returned ')+pct(current.half_net,true)+L('，新闻调仓后的差额为 ',' and the difference after news was ')+pp(current.contribution,true):L('同期买入并持有 BTC 收益为 ','Buying and holding BTC returned ')+pct(T().buy_hold.net_return,true)
+ text('explain',power+alpha+L('。删掉一家来源后，组合目标仓位最多变化 ','. Removing one source moved the target by up to ')+pp(current.max_move)+L('。','.'))
+ const trouble=[]
+ if(long.low_activity)trouble.push(L('新闻仓位绝对值的均值低于原规则的一半，低敏感性可能来自降仓。','Average absolute news exposure is below half the original. Low sensitivity may reflect reduced exposure.'))
+ if(a.returns<13)trouble.push(L('少于 13 周，波动率和回撤只作样本描述。','Fewer than 13 weekly returns. Risk estimates are especially noisy.'))
+ if(rule==='bounded'&&period!=='challenge')trouble.push(L('限权规则是在看过这些历史数据后设计的，所有结果均为回顾性分析。','The cap was designed after reviewing these data. All capped results are retrospective.'))
+ if(period==='challenge'&&rule==='bounded')trouble.push(L('限权算法是在看到这 26 周的其他规则结果后提出的，属于回顾性分析。','The cap was developed after reviewing other strategies on these 26 weeks. This comparison is retrospective.'))
+ $('caution').hidden=!trouble.length;text('caution',trouble.join(' '))
+ text('n1',L('点选规则，下面的曲线和压力测试会一起更新。偏差越小，期末净值对单家媒体越不敏感。','Select a rule to update the chart and stress tests. Smaller gaps mean less sensitivity to one source.'))
+ const largest=Math.max(.001,...keys.map(k=>T()[k].worst_gap))
+ const rows=keys.map(k=>{
+  const t=T()[k]
+  return {chosen:rule===k,cells:['<button data-rule="'+k+'" aria-pressed="'+(rule===k)+'">'+nm(k)+'</button>','<span class="bar"><i style="width:'+Math.round(100*t.worst_gap/largest)+'%"></i></span>'+pct(t.worst_gap),pct(t.net_return,true),pct(t.drawdown),pct(t.volatility),pct(t.exposure),pct(t.min_net,true)+' … '+pct(t.max_net,true)]}
+ })
+ table('rules',zh?['规则','最大偏差','累计净收益','最大回撤','年化波动','平均绝对仓位','删源后净收益区间']:['Rule','Max gap','Net return','Drawdown','Ann. vol.','Avg |weight|','Return range after removal'],rows)
+ const methods=zh?[
+ '原规则只看两周情绪变化的方向。情绪下降就做多，上升就做空。即使只差 0.01 点，也会给出满仓信号。',
+ '逐一去掉一家来源。只要其中一次导致数据不全、信号归零或方向不一致，就放弃本周的新闻仓位。其余周按最弱的信号调仓。',
+ '衡量删掉每个来源后情绪变化会偏离多少。偏离越大，新闻仓位越小。只要有一次删源让某天没有新闻，就不动用新闻仓位。',
+ '比较连续两周都有报道的来源，按各自的语气变化投票。任一家缺失最多改变纯新闻仓位 20 个百分点，折合基础组合 5 个百分点。这个上限只约束仓位，无法保证净值。'
+ ]:[
+ 'A fall in two-week sentiment gives a full long signal, a rise a full short. Even a 0.01-point change can trigger full size.',
+ 'If deleting any source creates a gap, tie or conflicting direction, the news allocation is zero. Otherwise the weakest surviving signal sets its size.',
+ 'Size falls as sentiment becomes more sensitive to source deletion. If any deletion creates a missing day, the news allocation is zero.',
+ 'Each source covering both weeks votes on the change in its own tone. Losing one source can move the signal by up to 20 pp and the BTC overlay by up to 5 pp. Wealth has no such guarantee.'
+ ]
+ text('ruleInfo',methods[keys.indexOf(rule)])
+ const cmp=report().tables.signal['matched_'+rule]
+ const control=overlay()?L('与该组合平均仓位相同的固定 BTC 持仓，收益为 ','Constant BTC at the same average weight returned ')+pct(current.matched_net,true):cmp?L('把原策略等比例缩到相同平均绝对仓位后，最大偏差为 ','Scaling the original to the same average absolute exposure gave a worst gap of ')+pct(cmp.worst_gap):L('原规则是比较基准','Original is the benchmark')
+ const scaled=overlay()&&rule!=='original'?L('。把原信号缩至相同的平均新闻仓位，最大偏差为 ','. Scaling the original to the same average absolute tilt gave a gap of ')+pct(current.scaled_original_gap):''
+ text('control',control+scaled+L('。以上等仓位对照使用整段数据，仅用于比较。','. Matched controls use the whole window for attribution only.'))
+}
+function wealth(market,weights){
+ let val=1,last=0;const a=[1]
+ weights.forEach((pos,i)=>{const traded=Math.abs(pos-last)+(i===weights.length-1?Math.abs(pos):0)
+ val*=1+pos*market[i]-.001*traded;a.push(val);last=pos})
+ return a
+}
+function sourceChart(reset=false){
+ const r=report(),a=M(), gapKey=rule+(overlay()?'_overlay_gap':'_gap')
+ const sources=[...r.sources].sort((a,b)=>Math.abs(b[gapKey])-Math.abs(a[gapKey]) || a.source.localeCompare(b.source))
+ if(reset||!sources.some(x=>x.source===vendor))vendor=sources[0].source
+ $('source').replaceChildren(...sources.map(x=>new Option(x.source+'   '+pct(x[gapKey],true),x.source)))
+ $('source').value=vendor
+ const src=sources.find(x=>x.source===vendor), series=r.weeks, ret=series.map(w=>w.btc_return), original=series.map(w=>w[rule]), alt=[...original]
+ for(const pair of src[rule].split(' ').filter(Boolean)){const [i,v]=pair.split('=');alt[+i-1]=+v}
+ const pos=original.map(price), omit=alt.map(price)
+ const full=wealth(ret,pos), changed=wealth(ret,omit), base=wealth(ret,ret.map(()=>overlay() ? .5:1))
+ const shift=pos.map((x,j)=>Math.abs(x-omit[j])), posChange=Math.max(...shift), posIndex=shift.indexOf(posChange)+1, gaps=changed.map((v,i)=>v/full[i]-1)
+ const first=shift.findIndex(val=>val>1e-9)+1
+ const peak=gaps.reduce((best,v,j)=>Math.abs(v)>Math.abs(gaps[best])?j:best,0)
+ const removed=src.source
+ const affected=shift.filter(v=>v>1e-9).length
+ text('n2',nm(rule)+' · '+L('选择来源以查看净值分歧。默认显示影响最大的来源。','Select a source to explore the difference. The largest gap is shown first.'))
+ $('impact').innerHTML='<b>'+E(removed)+'</b>  ·  '+count(src.articles)+L(' 条，占全部输入的 ',' items, ')+pct(src.articles/a.articles)+L('。移除后，',' of input. Removing this source changed ')+affected+L(' 周仓位有变化，累计净收益为 ',' weekly targets. Net return was ')+'<b>'+pct(changed.at(-1)-1,true)+'</b>'+L('，相对完整净值变化 ','. Relative wealth changed by ')+'<b>'+pct(gaps.at(-1),true)+'</b>'+L('。','.')
+ text('baseKey',overlay()?L('固定 50% BTC','Constant 50% BTC'):L('持有 BTC','Buy and hold'))
+ chartState={pos,omit,full,changed,base,dates:[a.start,...series.map(w=>w.week_ending)],gaps}
+ $('range').max=ret.length;$('range').value=peak||ret.length;$('range').setAttribute('aria-label',L('选择周末净值日期','Choose return end date'))
+ $('chart').setAttribute('aria-label',L('完整新闻、删源后及基准的每周净值','Weekly wealth with full news, after deletion, and benchmark'))
+ const strong=(k,v)=>'<div class="faint"><h3>'+k+'</h3>'+v+'</div>'
+ $('case').innerHTML=strong(L('最早的变化','First change'),first?L('截至 ','For the week ending ')+chartState.dates[first]+L(' 的一周，BTC 目标仓位从 ', ', the target moved from ')+'<strong>'+pct(pos[first-1])+'</strong>'+L(' 变为 ',' to ')+'<strong>'+pct(omit[first-1])+'</strong>'+L('。','.'):L('删去该来源没有改变任何一周的仓位。','No weekly position changed.'))+strong(L('最大仓位变化','Largest target change'),affected?chartState.dates[posIndex]+L(' 结束的一周，变动 ', ' · ')+pp(posChange)+L('。这是一次仓位变化，不代表收益损失。','. This is a change in weight, independent of P&L.'):L('全程为零。','Zero throughout.'))
+ draw()
+}
+function draw(){
+ if(!chartState)return
+ const {dates,full,changed,base}=chartState,svg=$('chart')
+ const W=Math.max(220,svg.clientWidth),H=svg.clientHeight||250,l=44,t=16,b=30,r=10
+ const all=[...full,...changed,...base],lo=Math.min(...all),hi=Math.max(...all),margin=Math.max(.04,(hi-lo)*.12)
+ const ymax=hi+margin,ymin=Math.max(0,lo-margin),x=i=>l+(W-l-r)*i/(dates.length-1),y=v=>t+(H-t-b)*(1-(v-ymin)/(ymax-ymin))
+ let out=''
+ for(let i=0;i<5;i++){
+ const v=ymin+(ymax-ymin)*i/4,cy=y(v)
+ out+='<path d="M'+l+' '+cy+'H'+(W-r)+'" stroke="#dbe4e1" stroke-dasharray="3 4"/><text x="'+(l-6)+'" y="'+(cy+4)+'" text-anchor="end">'+fmt(v,2)+'</text>'
+ }
+ const ticks=Math.min(dates.length,W<490?3:W<720?4:6)
+ for(let i=0;i<ticks;i++){const j=Math.round(i*(dates.length-1)/(ticks-1))
+ out+='<text x="'+x(j)+'" y="'+(H-6)+'" text-anchor="'+(i===0?'start':i===ticks-1?'end':'middle')+'">'+(W<420?dates[j].slice(2):dates[j])+'</text>'}
+ for(const [a,c,d,w] of [[base,'#82999d','2 5',1.7],[full,'#006959','',2.9],[changed,'#ae471e','7 4',2.3]]){
+ out+='<polyline points="'+a.map((v,j)=>x(j)+','+y(v)).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-dasharray="'+d+'"/>'
+ }
+ svg.setAttribute('viewBox','0 0 '+W+' '+H)
+ svg.innerHTML=out+'<g id="mark"></g>'
+ chartState.ax={x,y,t,H,b,l,r,W};selectWeek()
+}
+function selectWeek(){
+ const cs=chartState,j=+$('range').value,{x,y,t,H,b}=cs.ax
+ $('mark').innerHTML='<path id="cursor" d="M'+x(j)+' '+t+'V'+(H-b)+'" stroke-dasharray="3 3"/>'+[[cs.full,'#006959'],[cs.changed,'#ae471e']].map(([arr,c])=>'<circle cx="'+x(j)+'" cy="'+y(arr[j])+'" r="4.5" fill="'+c+'" stroke="white" stroke-width="1.7"/>').join('')
+ const block=(k,v)=>'<span>'+k+' <b>'+v+'</b></span>'
+ $('readout').innerHTML='<b>'+cs.dates[j]+'</b>'+block(L('完整','Full'),fmt(cs.full[j],3)+'×')+block(L('删源','Omitted'),fmt(cs.changed[j],3)+'×')+block(L('偏差','Gap'),pct(cs.gaps[j],true))+block(L('仓位','Targets'),j?pct(cs.pos[j-1])+' → '+pct(cs.omit[j-1]):'—')
+ $('range').setAttribute('aria-valuetext',$('readout').innerText)
+}
+function stress(){
+ const r=report(),t=T()
+ text('n3',L('偏差是移除来源后的期末净值相对完整净值的变化幅度，上下两个方向都计入。它不同于收益率的百分点之差。','Gaps measure the absolute relative change in terminal wealth, in either direction. Return differences in percentage points use a different denominator.'))
+ const label=zh?['一家，全程','一家，单周','两家，全程','10% 来源','25% 来源']:['One, full window','One, one week','Two, full window','10% of IDs','25% of IDs']
+ const get=(k,kind)=>kind==='one'?t[k]:r.outage[mode].find(v=>v.rule===k&&v.kind===kind)
+ table('stress',zh?['移除方式','情景数','原规则最大偏差','所选最大偏差','偏差第 95 百分位','最大仓位变化']:['Removal','Scenarios','Original gap','Selected gap','Selected 95th pct.','Max weight shift'],['one','temporary','pair','10pct','25pct'].map((kind,i)=>{
+ const v=get(rule,kind),old=get('original',kind)
+ return {cells:[label[i],count(v.scenarios),pct(old.worst_gap),diff(v.worst_gap,old.worst_gap),pct(v.p95_gap),pp(v.max_move)]}
+ }))
+ const roll=r.rolling.find(z=>z.rule===rule&&z.mode===mode)
+ text('roll',roll?L('每次取连续 13 周，共 '+roll.segments+' 段。所选规则的最大偏差中位数为 '+pct(roll.median_gap)+'，有 '+roll.gap_lower+' 段小于原规则，'+roll.gap_higher+' 段更大。区间相互重叠。','Across '+roll.segments+' overlapping 13-week periods the median worst gap was '+pct(roll.median_gap)+'. It was smaller than the original in '+roll.gap_lower+' periods and larger in '+roll.gap_higher+'.'):L('不足 13 周，未计算滚动区间。组合删除比例向上取整，每种比例固定抽取 512 次。','Less than 13 weeks. Group sizes round up, with 512 draws per percentage.'))
+}
+function swaps(){
+ const a=report(), rows=a.swaps.filter(v=>v.calendar==='full'&&v.rule===rule)
+ $('swapBox').hidden=!rows.length
+ if(!rows.length)return
+ text('n4',L('保持 BTC 日期和行情不变，用另一套新闻库重新算信号。表中统计的是新闻信号实际启用的周数。','The BTC dates and returns are unchanged. Active weeks count nonzero news signals, even in the BTC overlay.'))
+ const field=overlay()?'overlay_gap':'wealth_gap'
+ table('swap',zh?['替代库','新闻条数','共同完整周','替代库启用周','原库收益','替代库收益','净值偏差']:['New archive','Items','Shared weeks','Active weeks','Base net','New net','Wealth gap'],rows.map(v=>({cells:[feed(v.substitute),count(v.articles),v.common_weeks,v.alternate_active+(v.low_activity?' *':''),pct(overlay()?v.overlay_reference_net:v.reference_net,true),pct(overlay()?v.overlay_alternate_net:v.alternate_net,true),pct(v[field])]})))
+ text('swapNote',L('* 表示替代库的平均绝对新闻仓位低于该库原规则的一半。Yahoo 已经按标题筛选。CryptoPanic 部分时期有社交平台内容。换库还会改变覆盖密度和内容类型。','* Average absolute news exposure is below half the original rule on the new archive. Yahoo is title-filtered. CryptoPanic includes social posts in some periods. Coverage and content also vary.'))
+ const v=a.vendor.filter(z=>z.rule===rule)
+ $('vendors').hidden=!v.length||!overlay()
+ if($('vendors').hidden)return
+ text('vendorTitle',L('四个库并用，其中一个或两个断供','Losing one or two of four archives'))
+ text('vendorInfo',L('CoinDesk Data、DLT、CryptoPanic 和 Yahoo 各占新闻权重的四分之一。四库都可用时，组合净收益为 ','CoinDesk Data, DLT, CryptoPanic and Yahoo each receive one quarter of the news budget. With all four, the portfolio returned ')+pct(v[0].base_net,true)+L('。单个库信号缺失时，基础仓位保持不变。','. A missing news signal still leaves the base allocation.'))
+ const out=[]
+ for(const n of [1,2])for(const policy of ['reserve','redistribute']){
+ const set=v.filter(z=>z.unavailable===n&&z.policy===policy)
+ const worst=set.reduce((x,y)=>Math.abs(x.gap)>=Math.abs(y.gap)?x:y)
+ out.push({cells:[n+L(' 个库',' lost')+' · '+(policy==='reserve'?L('保留空缺','Reserve'):L('重分权重','Reallocate')),worst.removed.split('+').map(feed).join(' + '),pct(Math.abs(worst.gap)),pp(Math.max(...set.map(x=>x.max_move))),pct(worst.net_return,true)]})
+ }
+ table('outage',zh?['断供处理','最大偏差对应的库','最大偏差','最大仓位变化','该情景净收益']:['Response','Worst deletion','Worst gap','Max target shift','Net at worst gap'],out)
+ text('vendorNote',L('保留空缺时，单库断供对目标仓位的影响最多 6.25 个百分点。重分权重把剩余新闻库等权放大。表中的最大仓位变化与最大净值偏差可能来自不同情景。','Reserving a lost feed caps the one-archive target change at 6.25 pp. Reallocation increases the remaining weights. The largest weight shift can occur in a different scenario.'))
+}
+function comparison(){
+ const series=[...periods].sort((a,b)=>D[a].all.info.start.localeCompare(D[b].all.info.start))
+ let better=0, higher=0
+ text('n5',L('保持当前标题范围、仓位设置和规则。点选窗口可查看对应的逐周数据。','Keep the same scope, position design and rule. Select a period to view its weekly replay.'))
+ table('windows',zh?['窗口','新闻库','周数','原规则偏差','所选偏差','原规则净收益','所选净收益','新闻平均绝对仓位']:['Window','Archive','Weeks','Original gap','Selected gap','Original net','Selected net','Avg |signal|'],series.map(k=>{
+ const a=D[k][scope],b=a.tables[mode],old=b.original,t=b[rule],l=a.tables.signal[rule]
+ better+=Number(t.worst_gap<old.worst_gap-1e-9)
+ higher+=Number(t.net_return>old.net_return+1e-9)
+ return {chosen:k===period,cells:['<button data-period="'+k+'" aria-pressed="'+(k===period)+'">'+labels()[k]+'</button>',feed(a.info.archive_feed),a.info.returns,pct(old.worst_gap),diff(t.worst_gap,old.worst_gap),pct(old.net_return,true),pct(t.net_return,true),pct(l.exposure)+(l.low_activity?' *':'')]}
+ }))
+ text('multi',L('当前口径的 '+series.length+' 个窗口中，最大偏差下降 '+better+' 个，净收益提高 '+higher+' 个。* 表示新闻仓位低于原规则的一半。2025 年初两段有重叠，两种标题口径也共享行情，不能当成独立试验。','Of '+series.length+' windows, '+better+' had a smaller gap and '+higher+' a higher net return. * News exposure is under half the original. Early 2025 windows overlap and the scopes share prices. These are dependent observations.'))
+ const drift=report().drift.find(v=>v.mode===mode&&v.rule===rule)
+ table('fees',[L('单边成本','Cost per unit'),'0 bps','5 bps','10 bps','25 bps'],keys.map(k=>({chosen:k===rule,cells:[nm(k),...['net_0bps','net_5bps','net_return','net_25bps'].map(field=>pct(T()[k][field],true))]})))
+ text('drift',L('主表按目标仓位变化计费，含首次入场和最后清仓。若再计入涨跌后实际仓位漂移，所选规则在 10 bps 下的净收益为 ','The main table charges changes in targets, including entry and exit. Rebalancing drifted holdings at 10 bps yields ')+pct(drift.net_return,true)+L('，最大偏差为 ', ' with a worst gap of ')+pct(drift.worst_gap)+L('。','.'))
+ const m=M()
+ const notes=zh?[
+ '新闻按 UTC 日汇总，周三只使用截至周二的两周新闻，持仓一周。缺一天则新闻信号归零。当前有 '+m.complete_weeks+' 周输入完整，其中 '+m.fragile_weeks+' 周删掉单个来源就可能缺天。原样本首周只做预热。',
+ '微调版 FinBERT 使用 3 个训练随机种子的概率均值。原规则、一致规则和自适应规则按天等权，限权规则比较每个来源两周各自的平均分。限权是看过已有结果后加入的探索性方案。',
+ '最大偏差取删源后期末净值除以完整期末净值、减一后的最大绝对值。偏差包含向上和向下两种变化。删源区间是压力测试的范围，没有概率含义。归一化净值从 1 开始。',
+ '全部来源先去重，再固定记录做删除。来源按库内标识区分，无法消除同一集团、相同事件或跨库转载带来的依赖。10% 与 25% 的组别各固定抽取 512 次。13 周测试会重新计算每段的首尾成本。',
+ '以周收益样本标准差乘以 √52 表示年化波动，最大回撤含初始净值。回放未计利息、融券、资金费和冲击成本。历史新闻时间戳可能无法反映真实到达时间。'
+ ]:[
+ 'The Wednesday position uses two UTC news weeks ending Tuesday. It is held for one week. A missing day zeros the news signal. '+m.complete_weeks+' weeks have full input and '+m.fragile_weeks+' can lose coverage after one omission. The reference starts with a warm-up week.',
+ 'Tuned FinBERT averages probabilities from three training seeds. Original, guarded and adaptive use equal days. The cap compares weekly averages within each source. This exploratory rule was added after viewing prior results.',
+ 'Worst gap is the largest absolute value of omitted terminal wealth divided by full wealth minus one. It includes changes in either direction. Ranges describe stresses without probabilities. Wealth starts at 1.',
+ 'Deletion follows fixed deduplication. IDs cannot isolate common ownership, shared events or cross-posts. Each group size has 512 seeded draws. Rolling periods include entry and exit fees.',
+ 'Volatility is sample weekly standard deviation times √52. Drawdown includes initial wealth. The replay omits interest, borrowing, funding and market impact. Archive times can differ from live availability.'
+ ]
+ $('method').innerHTML='<ul>'+notes.map(z=>'<li>'+z+'</li>').join('')+'</ul>'
+}
+function refresh(reset=true){overview();sourceChart(reset);stress();swaps();comparison()}
+$('lang').onclick=()=>{zh=!zh;staticText();refresh(false)}
+$('period').onchange=e=>{period=e.target.value;refresh()}
+for(const k of ['all','btc'])$(k).onclick=()=>{scope=k;refresh()}
+for(const k of ['signal','overlay'])$(k).onclick=()=>{mode=k;refresh()}
+$('rules').onclick=e=>{const k=e.target.closest('[data-rule]');if(k){rule=k.dataset.rule;refresh();$('rules').querySelector('[aria-pressed=true]').focus({preventScroll:true})}}
+$('windows').onclick=e=>{const k=e.target.closest('[data-period]');if(k){period=k.dataset.period;$('period').value=period;refresh();$('period').focus();$('period').scrollIntoView({block:'center'})}}
+$('source').onchange=e=>{vendor=e.target.value;sourceChart(false)}
+$('worst').onclick=()=>sourceChart(true)
+$('range').oninput=selectWeek
+function mouseWeek(e){
+ const {l,r,W}=chartState.ax
+ $('range').value=Math.round((e.clientX-$('chart').getBoundingClientRect().left-l)/(W-l-r)*(chartState.dates.length-1));selectWeek()
+}
+$('chart').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')mouseWeek(e)})
+$('chart').addEventListener('pointerdown',mouseWeek)
+new ResizeObserver(draw).observe($('chart'))
+staticText();refresh()
+</script>
+</body>
+</html>

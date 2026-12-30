@@ -118,6 +118,10 @@ def evaluate(panel, btc, window, scope, rows):
                              contribution=metrics["net_return"] - constant["net_return"],
                              matched_net=flat["net_return"], matched_drawdown=flat["drawdown"],
                              matched_volatility=flat["volatility"])
+        # Separate the effect of lower news risk from the effect of changing the signal.
+        amplitude = scales.get("matched_" + key, 1.)
+        neutral = overlay(amplitude * full["original"])
+        overlays[key].update(news_scale=amplitude, scaled_original_net=path_metrics(btc, neutral)["net_return"])
         for cost in FEES:
             if cost != 10:
                 net = account(btc, held, cost)[0]
@@ -163,7 +167,10 @@ def evaluate(panel, btc, window, scope, rows):
                 if rule == "bounded" and stress["max_move"] > .25 * removed * SOURCE_LIMIT + EPS:
                     raise AssertionError("Exceeded the overlay limit")
                 if kind == "one":
-                    overlays[rule].update(stress)
+                    amplitude = overlays[rule]["news_scale"]
+                    control = stress_metrics(btc, overlay(amplitude * full["original"]),
+                                             overlay(amplitude * variants["original"]))
+                    overlays[rule].update(stress, scaled_original_gap=control["worst_gap"])
                 else:
                     rows["overlay_outages"].append(dict(**common, rule=rule, kind=kind,
                                                         removed=removed, **stress))
