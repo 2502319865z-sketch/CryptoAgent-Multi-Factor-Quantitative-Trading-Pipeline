@@ -50,7 +50,9 @@ details{margin-top:16px}@media(max-width:740px){.scroll::after{content:"左右�
 <div class="key"><span id="fullKey"></span><span class="dash" id="gapKey"></span><span class="gray" id="baseKey"></span></div>
 <figure><svg id="chart" role="img"></svg><input id="range" type="range" min="0" step="1"><div id="readout" aria-live="polite"></div><figcaption id="chartNote"></figcaption></figure>
 <div id="case" class="dual"></div></section>
-<section class="box"><h2 id="h3"></h2><p id="n3" class="subtitle"></p><div class="scroll"><table id="stress"></table></div><div class="note" id="roll"></div></section>
+<section class="box"><h2 id="h3"></h2><p id="n3" class="subtitle"></p><div class="scroll"><table id="stress"></table></div><div class="note" id="roll"></div>
+<div id="dedupBox"><div class="divider"></div><h3 id="dedupTitle"></h3><p class="subtle" id="dedupInfo"></p>
+<div class="scroll"><table id="dedup"></table></div><p class="subtle" id="dedupExample"></p><div class="note" id="dedupNote"></div></div></section>
 <section class="box" id="swapBox"><h2 id="h4"></h2><p id="n4" class="subtitle"></p><div class="scroll"><table id="swap"></table></div><p class="subtle" id="swapNote"></p>
 <div id="vendors"><div class="divider"></div><h3 id="vendorTitle"></h3><p id="vendorInfo" class="subtle"></p><div class="scroll"><table id="outage"></table></div><p class="note" id="vendorNote"></p></div></section>
 <section class="box"><h2 id="h5"></h2><p id="n5" class="subtitle"></p><div class="scroll"><table id="windows"></table></div><p id="multi" class="note"></p></section>
@@ -106,7 +108,7 @@ function overview(){
  for(const id of ['all','btc','signal','overlay'])$(id).setAttribute('aria-pressed',String(id===mode||id===scope))
  const news=feed(a.archive_feed)
  $('meta').innerHTML=['<b>'+a.start+' → '+a.end+'</b>',a.returns+L(' 周',' weeks'),count(a.articles)+L(' 条新闻',' headlines'),a.sources+L(' 个来源',' sources'),L('覆盖 ','Coverage ')+a.covered+'/'+a.days+L(' 天',' days'),'<span class="tag">'+L('单边费率 0.10%','10 bps per unit')+'</span>'].map(s=>'<span>'+s+'</span>').join('')
- text('lead',nm(rule)+'   /   '+news+'   /   '+L('逐个删除来源，与该规则的完整新闻结果比','Remove one source at a time and compare with the same rule on the full feed'))
+ text('lead',nm(rule)+'   /   '+news+'   /   '+L('先固定去重结果，再逐个删除来源','Remove one source at a time from the deduplicated sample'))
  const stats=[
  ['worst_gap',L('最大期末净值偏差','Worst wealth gap')],
  ['net_return',L('累计净收益','Cumulative return')],
@@ -133,12 +135,12 @@ function overview(){
  '原规则只看两周情绪变化的方向。情绪下降就做多，上升就做空。即使只差 0.01 点，也会给出满仓信号。',
  '逐一去掉一家来源。只要其中一次导致数据不全、信号归零或方向不一致，就放弃本周的新闻仓位。其余周按最弱的信号调仓。',
  '衡量删掉每个来源后情绪变化会偏离多少。偏离越大，新闻仓位越小。只要有一次删源让某天没有新闻，就不动用新闻仓位。',
- '比较连续两周都有报道的来源，按各自的语气变化投票。任一家缺失最多改变纯新闻仓位 20 个百分点，折合基础组合 5 个百分点。这个上限只约束仓位，无法保证净值。'
+ '比较连续两周都有报道的来源，按各自的语气变化投票。固定去重结果或按媒体内部去重时，删一家最多改变纯新闻仓位 20 个百分点，折合基础组合 5 个百分点。净值变化没有这个上限。'
  ]:[
  'A fall in two-week sentiment gives a full long signal, a rise a full short. Even a 0.01-point change can trigger full size.',
  'If deleting any source creates a gap, tie or conflicting direction, the news allocation is zero. Otherwise the weakest surviving signal sets its size.',
  'Size falls as sentiment becomes more sensitive to source deletion. If any deletion creates a missing day, the news allocation is zero.',
- 'Each source covering both weeks votes on the change in its own tone. Losing one source can move the signal by up to 20 pp and the BTC overlay by up to 5 pp. Wealth has no such guarantee.'
+ 'Each source covering both weeks votes on the change in its own tone. With frozen or within-source deduplication, losing one source moves the signal by at most 20 pp and the overlay by at most 5 pp. Wealth has no such guarantee.'
  ]
  text('ruleInfo',methods[keys.indexOf(rule)])
  const cmp=report().tables.signal['matched_'+rule]
@@ -217,6 +219,22 @@ function stress(){
  const roll=r.rolling.find(z=>z.rule===rule&&z.mode===mode)
  text('roll',roll?L('每次取连续 13 周，共 '+roll.segments+' 段。所选规则的最大偏差中位数为 '+pct(roll.median_gap)+'，有 '+roll.gap_lower+' 段小于原规则，'+roll.gap_higher+' 段更大。区间相互重叠。','Across '+roll.segments+' overlapping 13-week periods the median worst gap was '+pct(roll.median_gap)+'. It was smaller than the original in '+roll.gap_lower+' periods and larger in '+roll.gap_higher+'.'):L('不足 13 周，未计算滚动区间。组合删除比例向上取整，每种比例固定抽取 512 次。','Less than 13 weeks. Group sizes round up, with 512 draws per percentage.'))
 }
+function deduplication(){
+ const r=report(), rows=r.dedup.filter(x=>x.rule===rule&&x.mode===mode)
+ $('dedupBox').hidden=!rows.length
+ if(!rows.length)return
+ const raw=rows.find(x=>x.scheme==='global'), local=rows.find(x=>x.scheme==='within')
+ const current=T()[rule],limit=overlay()?5:20
+ text('dedupTitle',L('先停掉一家来源，再做去重，结果会变吗？','What if the outage happens before deduplication?'))
+ text('dedupInfo',L('上面的测试固定去重后的样本。这里再从原始新闻中删除来源，比较两种处理方式。跨媒体去重时，其他来源的转载可能重新入选。按媒体内部去重会保留跨媒体转载。','The main replay freezes the deduplicated sample. Here each source is removed from the raw archive. Global deduplication can restore another outlet’s copy. Within-source deduplication keeps copies across outlets.'))
+ const tags=zh?['先去重，再删源','先删源，全局去重','先删源，媒体内去重']:['Frozen sample','Global after loss','Within each source']
+ table('dedup',zh?['处理方式','全量条数','删源情景','最大仓位变化','最大偏差','累计净收益','最大回撤','年化波动']:['Pipeline','Items','Deletions','Max weight shift','Max gap','Net return','Drawdown','Ann. vol.'],[current,raw,local].map((v,i)=>({cells:[tags[i],count(v.articles??M().articles),count(v.scenarios),pp(v.max_move),pct(v.worst_gap),pct(v.net_return,true),pct(v.drawdown),pct(v.volatility)]})))
+ const example=raw.max_move>1e-10?L('在 '+raw.week_ending+' 结束的一周，移除 '+raw.source+' 后，目标仓位从 '+pct(raw.before)+' 变为 '+pct(raw.after)+'。',' In the week ending '+raw.week_ending+', deleting '+raw.source+' moved the target from '+pct(raw.before)+' to '+pct(raw.after)+'.'):''
+ const comparison=r.dedup.find(x=>x.scheme==='within'&&x.mode===mode&&x.rule==='original')
+ text('dedupExample',L('全局去重时，'+raw.affected_sources+' 个删源情景会让其他报道补入，共计 '+count(raw.restored)+' 条。','With global deduplication, '+raw.affected_sources+' deletions restored '+count(raw.restored)+' items in total.')+example)
+ const bound=rule==='bounded'?L('按来源逐周比较，仓位变化超过 '+limit+' 个百分点的次数，全局去重为 '+raw.moves_above_limit+' 次，媒体内去重为 '+local.moves_above_limit+' 次。','Across source-week comparisons, changes above '+limit+' pp occurred '+raw.moves_above_limit+' times with global deduplication and '+local.moves_above_limit+' times within sources. '):''
+ text('dedupNote',bound+L('同样采用媒体内去重，原规则最大偏差为 '+pct(comparison.worst_gap)+'，将其新闻仓位缩至相同平均幅度后为 '+pct(local.scaled_original_gap)+'。','With within-source deduplication the original rule’s worst gap was '+pct(comparison.worst_gap)+'. Scaling its news tilt to the selected rule’s average absolute size gave '+pct(local.scaled_original_gap)+'.'))
+}
 function swaps(){
  const a=report(), rows=a.swaps.filter(v=>v.calendar==='full'&&v.rule===rule)
  $('swapBox').hidden=!rows.length
@@ -258,18 +276,18 @@ function comparison(){
  '新闻按 UTC 日汇总，周三只使用截至周二的两周新闻，持仓一周。缺一天则新闻信号归零。当前有 '+m.complete_weeks+' 周输入完整，其中 '+m.fragile_weeks+' 周删掉单个来源就可能缺天。原样本首周只做预热。',
  '微调版 FinBERT 使用 3 个训练随机种子的概率均值。原规则、一致规则和自适应规则按天等权，限权规则比较每个来源两周各自的平均分。限权是看过已有结果后加入的探索性方案。',
  '最大偏差取删源后期末净值除以完整期末净值、减一后的最大绝对值。偏差包含向上和向下两种变化。删源区间是压力测试的范围，没有概率含义。归一化净值从 1 开始。',
- '全部来源先去重，再固定记录做删除。来源按库内标识区分，无法消除同一集团、相同事件或跨库转载带来的依赖。10% 与 25% 的组别各固定抽取 512 次。13 周测试会重新计算每段的首尾成本。',
- '以周收益样本标准差乘以 √52 表示年化波动，最大回撤含初始净值。回放未计利息、融券、资金费和冲击成本。历史新闻时间戳可能无法反映真实到达时间。'
+ '主实验先去重，再固定记录做删除。第 03 节另测删源后重新去重。来源按库内标识区分，无法消除同一集团、相同事件或跨库转载带来的依赖。10% 与 25% 的组别各固定抽取 512 次。13 周测试会重新计算每段的首尾成本。',
+ '以周收益样本标准差乘以 √52 表示年化波动，最大回撤含初始净值。回放未计利息、融券、资金费和冲击成本。发布时间无法证实当时已收到这些标题。原样本多数记录带有较晚的更新时间，无法据此认定标题曾被修改。'
  ]:[
  'The Wednesday position uses two UTC news weeks ending Tuesday. It is held for one week. A missing day zeros the news signal. '+m.complete_weeks+' weeks have full input and '+m.fragile_weeks+' can lose coverage after one omission. The reference starts with a warm-up week.',
  'Tuned FinBERT averages probabilities from three training seeds. Original, guarded and adaptive use equal days. The cap compares weekly averages within each source. This exploratory rule was added after viewing prior results.',
  'Worst gap is the largest absolute value of omitted terminal wealth divided by full wealth minus one. It includes changes in either direction. Ranges describe stresses without probabilities. Wealth starts at 1.',
- 'Deletion follows fixed deduplication. IDs cannot isolate common ownership, shared events or cross-posts. Each group size has 512 seeded draws. Rolling periods include entry and exit fees.',
- 'Volatility is sample weekly standard deviation times √52. Drawdown includes initial wealth. The replay omits interest, borrowing, funding and market impact. Archive times can differ from live availability.'
+ 'The main replay fixes deduplication. Section 03 also tests raw archive deletions. IDs cannot isolate common ownership, shared events or cross-posts. Each group size has 512 seeded draws. Rolling periods include entry and exit fees.',
+ 'Volatility is sample weekly standard deviation times √52. Drawdown includes initial wealth. The replay omits interest, borrowing, funding and market impact. Publication times cannot establish live availability. Most reference records have later update timestamps, which alone do not establish headline edits.'
  ]
  $('method').innerHTML='<ul>'+notes.map(z=>'<li>'+z+'</li>').join('')+'</ul>'
 }
-function refresh(reset=true){overview();sourceChart(reset);stress();swaps();comparison()}
+function refresh(reset=true){overview();sourceChart(reset);stress();deduplication();swaps();comparison()}
 $('lang').onclick=()=>{zh=!zh;staticText();refresh(false)}
 $('period').onchange=e=>{period=e.target.value;refresh()}
 for(const k of ['all','btc'])$(k).onclick=()=>{scope=k;refresh()}

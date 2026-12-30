@@ -66,3 +66,52 @@ Removing one whole source changes the unbounded sum by at most 0.20. It changes 
 Assess the four sizing rules on the 103-week reference and a separate 104-return interval from January 1, 2020 to December 29, 2021. The earlier interval was chosen for two calendar years and input coverage before replaying these rules on those prices. We inspected the existing archive coverage and label-free model scores. Use the unchanged original VADER, Custom VADER and pretrained FinBERT headline scores. Do not apply CryptoLin-tuned weights to the earlier interval. Its dates overlap training and validation. Off-the-shelf models and the custom dictionary may themselves include information from later years. Interpret this as a mechanical check across inputs, with no claim of historical investability.
 
 Use identical position and fee conventions and each complete single-source exclusion. Check original versus bounded sizing within each model, both for the signal and the overlay. Keep the earlier 14 comparisons unchanged, and keep the archive substitution and overlapping 13-week diagnostics separate. No model or period will be dropped based on its outcome.
+
+## Preprocessing audit after the primary analysis
+
+The main study fixes global deduplication. An actual publisher outage happens upstream.
+After seeing the main results, we replayed each deletion before applying the existing
+first-occurrence criteria, then repeated the experiment with all keys local to each
+source. Compare all seven windows and both scopes. Include sources hidden by global
+deduplication. Preserve the main results and label this separate audit as retrospective.
+
+## Locked follow-up on unscored dates, 30 December 2026
+
+The preceding results were visible when this plan was written. No strategy outcomes or
+BTC prices from the following periods have been inspected for this follow-up. We checked
+sample file structure, dates and headline coverage. This is a retrospective check on
+different market dates, with archives selected for availability. Keep it separate from
+the first 14 comparisons. Do not change the rule or choose parameters on these dates.
+
+* Use the non-translation [GDELT GKG files](https://blog.gdeltproject.org/gkg-2-0-now-includes-page-titles/)
+  starting 8 July 2026. Take exactly the 00, 04, 08, 12, 16 and 20 UTC quarter-hour
+  batches each day through 15 December inclusive. This selects 6 of 96 scheduled
+  batches per day. Keep a manifest of fetches, including missing files. Use the
+  batch timestamp as the observation time. Evaluate all 22 Wednesday returns from
+  the 22 July close through the 23 December close. This is a sample of news, not
+  a comprehensive or continuously observed feed.
+* Compare the same six batches, two contiguous public evaluation snapshots from
+  [T. Doyle](https://huggingface.co/datasets/takashi-doyle/crypto-market-news-ai-scored)
+  (revisions 7b60c53a and 48a60fd3), and
+  [TigZig via Amar Harolikar](https://huggingface.co/datasets/amarharolikar/financial-news-headlines-daily)
+  (revision a8f817a9) over exactly four returns from 25 November to 23 December.
+  Use the later of observation and publication and the provider's publisher field,
+  or GDELT domain. Discard vendor scores, group labels and descriptions. Use only
+  eligible article times within each test's two-week history and replay interval.
+  Keep these comparisons even if the news position stays flat. The last four weeks
+  overlap the 22-week check. The archives may carry the same publishers or stories.
+* Apply a fixed case-insensitive whole-word title filter for Bitcoin, BTC, XBT, crypto,
+  cryptocurrency, cryptocurrencies, Ethereum, ETH, altcoin, altcoins, blockchain,
+  stablecoin, stablecoins, DeFi, Web3, Solana, XRP or Dogecoin. Also run the prior
+  Bitcoin-only subset. Use the same normalization, three-seed headline model,
+  14-day coverage rule, contrarian signs, smoothing, 50% base, 25% news budget,
+  BTC closes and 10 bps fees as before. No imputation or reweighting for outages.
+* Use publisher-local deduplication as the principal comparison on these dates.
+  Run the original and capped rules on the same input. Check the 5 percentage point
+  bound and largest absolute terminal wealth change across all single deletions.
+  Compare against the original scaled to the same mean absolute news allocation.
+  Flag activity below half the original or an inactive baseline. Also measure
+  net return, drawdown, turnover, fixed 50% BTC and full BTC returns. Report
+  missing days and exposure. A lower gap caused by near-zero activity is inconclusive.
+  Compare the three short-window archives pairwise with prices held fixed, regardless
+  of whether their relative wealth gaps improve. No vendor is promoted to the default.

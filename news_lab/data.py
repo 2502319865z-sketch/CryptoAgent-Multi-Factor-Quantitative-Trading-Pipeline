@@ -39,8 +39,8 @@ def article_url(url):
     return host + path
 
 
-def unique_news(frame):
-    """Keep earliest occurrences, dropping repeats even across split boundaries."""
+def ordered_news(frame):
+    """Prepare stable, chronological keys for every deduplication policy."""
     df = frame.copy()
     df["timestamp"] = pd.to_datetime(df.timestamp, utc=True, errors="raise")
     if df.timestamp.isna().any() or df.id.isna().any():
@@ -48,12 +48,21 @@ def unique_news(frame):
     df["title"] = df.title.fillna("").map(clean_text)
     df["title_key"] = df.title.map(title_key)
     df["article_key"] = df.source_url.fillna("").map(article_url)
-    df = df.sort_values(["timestamp", "id"], kind="stable")
-    repeated = (
-        df.title_key.eq("") | df.title_key.duplicated() | df.id.duplicated()
-        | (df.article_key.ne("") & df.article_key.duplicated())
-    )
-    df = df.loc[~repeated].copy().reset_index(drop=True)
+    return df.sort_values(["timestamp", "id"], kind="stable").reset_index(drop=True)
+
+
+def first_occurrences(df, *, within=False):
+    """All earlier rows reserve their keys, including previously suppressed rows."""
+    keys = ["source"] if within else []
+    return ~(df.title_key.eq("") | df.duplicated(keys + ["title_key"])
+             | df.duplicated(keys + ["id"])
+             | (df.article_key.ne("") & df.duplicated(keys + ["article_key"])))
+
+
+def unique_news(frame):
+    """Keep earliest occurrences, dropping repeats even across split boundaries."""
+    df = ordered_news(frame)
+    df = df.loc[first_occurrences(df)].copy().reset_index(drop=True)
     df["btc_title"] = df.title.str.contains(BTC)
     return df
 
@@ -100,10 +109,16 @@ def load_cryptolin(path):
     return df.drop(columns=["final_manual_labelling", *raters])
 
 
-def load_archive(path):
+def archive_rows(path, *, include_update=False):
     fields = ["id", "published_on", "title", "source", "url"]
+    if include_update:
+        fields.append("last_update")
     frame = pd.read_csv(path, usecols=fields, dtype={"id": str})
-    return unique_news(frame.rename(columns={"published_on": "timestamp", "url": "source_url"}))
+    return frame.rename(columns={"published_on": "timestamp", "url": "source_url"})
+
+
+def load_archive(path):
+    return unique_news(archive_rows(path))
 
 
 def load_corpus(cache, source):

@@ -17,7 +17,7 @@ RULES = ("original", "guarded", "adaptive", "bounded")
 MODES = ("signal", "overlay")
 ROOT = Path(__file__).resolve().parents[1] / "docs/stability"
 STRINGS = {"window", "scope", "source", "rule", "start", "end", "kind", "archive_feed",
-           "first_news", "last_news", "week_ending", "substitute", "calendar", "mode", "seed", "policy", "worst_ending", "model"}
+           "first_news", "last_news", "week_ending", "substitute", "calendar", "mode", "seed", "policy", "worst_ending", "model", "scheme"}
 
 
 def rows(folder, name, *, sparse=False):
@@ -130,6 +130,36 @@ def validate(info, weeks, paths, summary, mode, rule):
         check(actual, summary[key], f"{info['window']}/{info['scope']}/{mode}/{rule}/{key}")
 
 
+def check_dedup(rows_, tables, meta, weeks):
+    """Verify global comparability and the conditions of the within-source cap."""
+    expected = {(mode, rule, scheme) for mode in MODES for rule in RULES
+                for scheme in ("global", "within")}
+    if (len(rows_) != len(expected)
+            or {(r["mode"], r["rule"], r["scheme"]) for r in rows_} != expected):
+        raise ValueError("Incomplete raw deletion comparison")
+    dates = {w["week_ending"] for w in weeks}
+    for r in rows_:
+        mode, rule = r["mode"], r["rule"]
+        limit = .05 if mode == "overlay" else .20
+        observed = r["moves_above_limit"]
+        if (r["week_ending"] not in dates or r["articles"] < meta["articles"]
+                or r["active_sources"] > r["scenarios"]
+                or not 0 <= observed <= meta["returns"] * r["scenarios"]
+                or (observed > 0) != (r["max_move"] > limit + 1e-9)):
+            raise ValueError("Invalid raw deletion comparison")
+        check(abs(r["before"] - r["after"]), r["max_move"], "raw source shift")
+        lo, hi = r["min_net"], r["max_net"]
+        check(max(abs((1+n)/(1+r["net_return"])-1) for n in (lo, hi)),
+              r["worst_gap"], "raw source gap")
+        if r["scheme"] == "global":
+            check(r["articles"], meta["articles"], "raw global count")
+            check(r["active_sources"], meta["sources"], "raw global sources")
+            for field in ("exposure", "turnover", "net_return", "volatility", "drawdown"):
+                check(r[field], tables[mode][rule][field], "raw global " + field)
+        elif r["restored"] or (rule == "bounded" and observed):
+            raise ValueError("Within-source limit or independence failed")
+
+
 def packet(folder):
     """Validate the full public study or a local subset built by source_study."""
     info = list(rows(folder, "inputs"))
@@ -181,9 +211,12 @@ def packet(folder):
         vendor_name = "vendor_outages_" + window
         vendor = select(vendor_name) if (folder / (vendor_name + ".csv")).exists() else []
         rolling = select("rolling") if (folder / "rolling.csv").exists() else []
+        dedup = select("dedup") if (folder / "dedup.csv").exists() else []
+        if dedup:
+            check_dedup(dedup, tables, meta, weeks)
         studies.setdefault(window, {})[scope] = dict(
             info=meta, weeks=weeks, sources=paths, tables=tables, outage=outage, swaps=swaps,
-            drift=select("drift"), vendor=vendor, rolling=rolling)
+            drift=select("drift"), vendor=vendor, rolling=rolling, dedup=dedup)
     if not studies or any(set(p) != {"all", "btc"} for p in studies.values()):
         raise ValueError("Both headline scopes required")
     return studies

@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 import numpy as np
 import pandas as pd
 
-from .data import load_archive, unique_news
+from .data import archive_rows, unique_news
 from .experiment import read_json, save_json
 from .inference import atomic_parquet
 from .resources import ASSETS, COINDESK_REV, HUB, MODEL_REV, Resource, digest, ensure, prepare
@@ -127,7 +127,7 @@ FILES = {"yahoo": "yahoo_titles.csv", "katelabs": "katelabs.parquet",
 KEEP = ["id", "timestamp", "source", "btc_title", TUNED]
 
 
-def clean_feed(frame, feed):
+def clean_feed(frame, feed, *, deduplicate=True):
     if feed == "dlt":
         # Use only the underlying article URL and title. Avoid votes and direction labels.
         frame = frame.copy()
@@ -150,7 +150,7 @@ def clean_feed(frame, feed):
     # Stable within-feed identifiers. Never incorporate tags, vendor scores or price fields.
     frame = frame.rename(columns={"url": "source_url"})[["id", "timestamp", "source", "title", "source_url"]]
     frame["source"] = frame.source.fillna("").str.strip().replace("", "unattributed")
-    return unique_news(frame)
+    return unique_news(frame) if deduplicate else frame
 
 
 def panic_files(window):
@@ -159,7 +159,7 @@ def panic_files(window):
     return {m: h for m, h in MONTHS.items() if first <= m[:7] <= last}
 
 
-def read_panic(cache, offline, window):
+def read_panic(cache, offline, window, *, deduplicate=True):
     """Use only the published historical CryptoPanic import, no vendor labels."""
     rows = []
     for file, sha in panic_files(window).items():
@@ -176,16 +176,18 @@ def read_panic(cache, offline, window):
     dates = data[["timestamp", "seen"]].apply(pd.to_datetime, utc=True)
     if dates.isna().any().any():
         raise ValueError("Missing CryptoPanic publication or first-seen time")
-    return unique_news(data.assign(timestamp=dates.max(axis=1)))
+    data = data.assign(timestamp=dates.max(axis=1))
+    return unique_news(data) if deduplicate else data
 
 
-def read_feed(cache, feed, offline, window=None):
+def read_feed(cache, feed, offline, window=None, *, deduplicate=True):
     if feed == "panic":
-        return read_panic(cache, offline, window)
+        return read_panic(cache, offline, window, deduplicate=deduplicate)
     name = FILES[feed]
     path = ensure(cache, name, offline, asset=EXTRA.get(name))
     if feed == "coindesk":
-        return load_archive(path)
+        raw = archive_rows(path, include_update=not deduplicate)
+        return unique_news(raw) if deduplicate else raw
     if feed == "dlt":
         raw = pd.read_parquet(path, columns=["timestamp", "title", "source_url", "url"])
     elif feed == "yahoo":
@@ -194,7 +196,7 @@ def read_feed(cache, feed, offline, window=None):
         columns = (["id", "published_at", "ingested_at", "source", "headline", "url"]
                    if feed == "katelabs" else ["news_id", "title", "url", "source", "published_at"])
         raw = pd.read_parquet(path, columns=columns)
-    return clean_feed(raw, feed)
+    return clean_feed(raw, feed, deduplicate=deduplicate)
 
 
 def window_rows(frame, window):
