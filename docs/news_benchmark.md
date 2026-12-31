@@ -129,6 +129,8 @@ The most sensitive week ended **December 6, 2023**. The all-news index fell just
 
 Across the full replay, the single-source exclusions produced net returns between +70.50% and +293.84% for all headlines and between +13.56% and +102.43% for BTC mentions. These ranges describe alternative input feeds and carry no probability interpretation. We kept the full feed for the reported strategy. [Source sensitivity](benchmark/replay_sources.csv) · [Affected weeks](benchmark/replay_source_weeks.csv)
 
+The [source stability follow-up](source_stability.md) starts from these exact positions, tests what changes when the outage precedes deduplication and compares rules at the same BTC exposure limits. It reports individual publisher losses, whole-archive replacements, smaller news positions and a later 22-week check separately. The original long/short results above remain unchanged.
+
 ### Replication checks
 
 The offline audit checked the three cached probability vectors against their average, then rebuilt each model's positions, turnover and net returns from daily article scores and weekly prices. All 731 daily BTC closes matched a separate download from [Coinbase Exchange](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles). The original four scorers produced identical aggregates in the full and transfer runs.

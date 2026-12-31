@@ -52,6 +52,40 @@ to reproduce the supervised results. The research datasets and weights have
 [usage conditions](docs/news_benchmark.md#sources-and-use). Keep downloaded
 articles and weights local.
 
+## What happens when a news source disappears?
+
+On 170,224 headlines from 66 publishers, removing one publisher could move
+the original BTC target by **50 percentage points**. Comparing each publisher
+with its own previous week, capping its vote and deduplicating within each
+publisher reduced the largest observed shift to **4.95 points**. Both rules
+used the same 50% BTC base and a news adjustment of up to 25 points.
+
+| 103 weeks, Jan 2023 to Dec 2024 | Original | Capped |
+| --- | ---: | ---: |
+| Worst relative change in ending wealth after one removal | 14.78% | 4.10% |
+| Cumulative return after simulated fees | +259.57% | +217.95% |
+| Maximum drawdown at weekly closes | −15.78% | −13.40% |
+| Annualized volatility | 32.16% | 28.54% |
+
+The gap fell in 11 of 14 historical comparisons, or 8 after matching the
+average news position. In a separate 22-week GDELT sample it fell from
+4.80% to 0.45%, while net return weakened from −13.31% to −14.30%.
+The 5-point limit applies to one publisher's effect on a weekly target.
+It cannot guarantee steadier profits or protect against a complete feed swap.
+The original trading demo remains unchanged.
+
+**Try it offline** with Python 3.13 and the committed results. Open
+`news_output/stability.html` and choose **Simulate outages** to remove
+multiple sources. The initial report preserves the earlier frozen sample.
+The simulator uses publisher-local deduplication for raw feed outages.
+
+```bash
+python -S -m news_lab.stability_report
+python -S -m news_lab.outage_lab --remove bitcoin.com coinpedia cryptopotato
+```
+
+[Results and reproduction guide](docs/source_stability.md) · [Study plan](docs/source_stability_protocol.md) · [Source-level tests](docs/stability/dedup.csv) · [Later check](docs/observed/replay.csv)
+
 ## Live demo
 
 **[Open the CryptoAgent web application](https://ao1rmhklbtp7.trickle.host)**
