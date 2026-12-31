@@ -17,7 +17,8 @@ RULES = ("original", "guarded", "adaptive", "bounded")
 MODES = ("signal", "overlay")
 ROOT = Path(__file__).resolve().parents[1] / "docs/stability"
 STRINGS = {"window", "scope", "source", "rule", "start", "end", "kind", "archive_feed",
-           "first_news", "last_news", "week_ending", "substitute", "calendar", "mode", "seed", "policy", "worst_ending", "model", "scheme"}
+           "first_news", "last_news", "week_ending", "substitute", "calendar", "mode", "seed", "policy",
+           "worst_ending", "model", "scheme", "first", "second", "feed", "max_gap_source", "group", "vendors"}
 
 
 def rows(folder, name, *, sparse=False):
@@ -222,12 +223,91 @@ def packet(folder):
     return studies
 
 
+def followup(folder, studies):
+    """Check late replays and reconcile the separate activity and shared-ID diagnostics."""
+    observed, sparse = folder.parent / "observed", folder.parent / "sparse"
+    if not (observed / "replay.csv").exists():
+        return {}
+    late = list(rows(observed, "replay"))
+    history = list(rows(observed, "weekly"))
+    swaps = list(rows(observed, "swaps"))
+    index = {(a["window"], a["feed"], a["scope"], a["rule"]): a for a in late}
+    expected = {(w, f, sc, rule) for w, feeds in (("long", ("gdelt",)),
+                ("short", ("gdelt", "doyle", "tigzig"))) for f in feeds
+                for sc in ("theme", "btc") for rule in ("original", "bounded")}
+    if set(index) != expected or len(late) != len(index):
+        raise ValueError("Incomplete later archive comparison")
+    for (window, feed, scope, rule), row in index.items():
+        weeks = [w for w in history if (w["window"], w["feed"], w["scope"]) == (window, feed, scope)]
+        n = 22 if window == "long" else 4
+        if (len(weeks) != n or row["weeks"] != n or any(
+                date.fromisoformat(w["week_ending"]) != date(2026, 12, 23) - timedelta(weeks=n-j-1)
+                for j, w in enumerate(weeks))):
+            raise ValueError("Unexpected late check calendar")
+        market = [w["btc_return"] for w in weeks]
+        held = [w[rule] for w in weeks]
+        net, traded = replay(market, held)
+        for week, item in zip(weeks, net):
+            check(item, week[rule + "_net"], "late weekly net")
+        check(traded, row["turnover"], "late turnover")
+        check(value(net) - 1, row["net_return"], "late net")
+        check(value(replay(market, [.5] * n)[0]) - 1, row["half_net"], "late base")
+        check(sum(abs(h-.5) * 4 for h in held)/n, row["avg_signal"], "late news size")
+        sources = [r for r in rows(observed, f"sources_{window}_{scope}") if r["feed"] == feed]
+        if (len(sources) != row["sources"] or sum(r["articles"] for r in sources) != row["articles"]
+                or len({r["source"] for r in sources}) != len(sources)):
+            raise ValueError("Invalid late source counts")
+        check(max(abs(r[rule + "_gap"]) for r in sources), row["worst_gap"], "late max gap")
+        check(max(r[rule + "_move"] for r in sources), row["max_move"], "late max shift")
+        if rule == "bounded" and row["max_move"] > .05 + 1e-9:
+            raise ValueError("Late deletion exceeded 5 pp")
+    for row in swaps:
+        first, second = [index["short", row[k], row["scope"], row["rule"]]["net_return"]
+                         for k in ("first", "second")]
+        check(abs((1+second)/(1+first)-1), row["gap"], "late archive gap")
+    result = {"late": late, "swaps": swaps}
+    if (sparse / "smoothing.csv").exists():
+        sizes = list(rows(sparse, "smoothing"))
+        shared = list(rows(sparse, "shared"))
+        outages = list(rows(sparse, "outages"))
+        if len(sizes) != 66 or len(shared) != 238 or len(outages) != 48 or len(swaps) != 12:
+            raise ValueError("Missing activity or overlap comparison")
+        for row in sizes:
+            if row["rule"] != "original" and (row["avg_signal"] > row["mean_ceiling"] + 1e-9
+                                             or row["max_move"] > .05 + 1e-9):
+                raise ValueError("Activity comparison exceeds target limits")
+            if row["rule"] == "unsmoothed":
+                continue
+            name, feed, scope, rule = [row[k] for k in ("window", "feed", "scope", "rule")]
+            if name in ("short", "long"):
+                base = index[name, feed, scope, rule]
+            else:
+                matches = [r for r in studies.get(name, {}).get(scope, {}).get("dedup", [])
+                           if r["scheme"] == "within" and r["mode"] == "overlay" and r["rule"] == rule]
+                if not matches:
+                    continue
+                base = matches[0]
+            for field in ("articles", "worst_gap", "max_move", "net_return", "drawdown"):
+                check(row[field], base[field], "activity " + field)
+        for row in shared + outages:
+            check((1+row["net_return"])/(1+row["base_net"]) - 1, row["gap"], "joint loss")
+        result.update(sizes=sizes, shared=shared, outages=outages)
+        if any(sparse.glob('votes_*.csv')):
+            from .outage_lab import books
+            result['books'] = books(folder)
+    return result
+
+
 def render(folder, output):
     data = packet(folder)
-    payload = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    def encode(obj):
+        payload = json.dumps(obj, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        return payload.replace("<", r"\u003c")
+    extra = followup(folder, data)
     template = Path(__file__).with_name("stability.html").read_text(encoding="utf-8")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(template.replace("{{STUDIES}}", payload.replace("<", r"\u003c")), encoding="utf-8")
+    page = template.replace("{{FOLLOWUP}}", encode(extra)).replace("{{STUDIES}}", encode(data))
+    output.write_text(page, encoding="utf-8")
 
 
 if __name__ == "__main__":

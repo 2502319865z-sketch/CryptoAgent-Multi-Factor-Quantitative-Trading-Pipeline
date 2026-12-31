@@ -38,6 +38,19 @@ def paths(panel, masks):
                 unsmoothed=raw, ceiling=ceiling)
 
 
+def vote_rows(panel, tags):
+    """Only weekly counts, 7-bit day masks and vote direction. No individual scores."""
+    n = len(panel.sources)
+    daily = panel.counts.reshape(n, -1, 7)
+    issued = daily.sum(axis=2)
+    bits = (daily > 0) @ (1 << np.arange(7))
+    vote = np.pad(np.sign(source_votes(panel)).astype(int), ((0, 0), (1, 0)))
+    for j, name in enumerate(panel.sources):
+        tokens = [f"{i+1}:{issued[j,i]}:{bits[j,i]:02x}:{vote[j,i]}"
+                  for i in np.flatnonzero(issued[j])]
+        yield dict(**tags, source=name, weeks=" ".join(tokens))
+
+
 def study(panel, btc, tags):
     """Expose the activity ceiling and compare each rule to an exposure-matched control."""
     size = len(panel.sources)
@@ -114,7 +127,7 @@ def returns(close, period):
 
 
 def run(cache, output, target):
-    rows, joint, late = [], [], []
+    rows, joint, late, ledger = [], [], [], []
     for key, period in WINDOWS.items():
         btc = returns(read_prices(cache, key)[0], period)
         expanded = pd.read_parquet(output / "stability" / "within" / f"{key}.parquet")
@@ -122,7 +135,9 @@ def run(cache, output, target):
             frames = [read_scores(output, key if f == "coindesk" else f"{f}_{key}") for f in VENDORS]
         for scope in ("all", "btc"):
             tags = dict(window=key, feed=period.feed, scope=scope)
-            rows.extend(study(daily_panel(expanded, period, scope), btc, tags))
+            panel = daily_panel(expanded, period, scope)
+            rows.extend(study(panel, btc, tags))
+            ledger.extend(vote_rows(panel, tags))
             if key in ("earlier", "reference"):
                 panels = [daily_panel(f, period, scope) for f in frames]
                 joint.extend(grouped(panels, VENDORS, btc, dict(window=key, scope=scope)))
@@ -134,7 +149,9 @@ def run(cache, output, target):
             for feed in names:
                 frame = pd.read_parquet(output / "observed" / "inputs" / f"{label}_{feed}.parquet")
                 panel = daily_panel(frame, period, "btc" if scope == "btc" else "all")
-                rows.extend(study(panel, btc, dict(window=label, feed=feed, scope=scope)))
+                tags = dict(window=label, feed=feed, scope=scope)
+                rows.extend(study(panel, btc, tags))
+                ledger.extend(vote_rows(panel, tags))
                 if period == SHORT:
                     early.append(paths(panel, np.zeros((1, len(panel.sources)), dtype=bool)))
             if period == SHORT:
@@ -143,6 +160,10 @@ def run(cache, output, target):
                     for result in vendor_outages(votes, btc, names):
                         late.append(dict(scope=scope, window=label, rule=rule, **result))
     target.mkdir(exist_ok=True, parents=True)
+    vote_table = pd.DataFrame(ledger)
+    part = vote_table.window.where(vote_table.window.isin(["reference", "earlier"]), "extra")
+    for (name, scope), frame in vote_table.groupby([part, "scope"]):
+        frame.to_csv(target / f"votes_{name}_{scope}.csv", index=False)
     for name, data in (("smoothing", rows), ("shared", joint), ("outages", late)):
         if not data:
             raise ValueError(f"Empty diagnostic {name}")

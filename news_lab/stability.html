@@ -24,12 +24,15 @@ details{margin-top:16px}@media(max-width:740px){.scroll::after{content:"左右�
 @media(max-width:740px){.controls{grid-template-columns:1fr 1fr}.controls>div:first-child{grid-column:1/-1}.seg button{padding:6px 4px}.stats{grid-template-columns:1fr 1fr;gap:12px}.stat:nth-child(3){padding-left:0;border:0}.stat b{font-size:27px}.dual{grid-template-columns:1fr}.intro{margin:21px 0 17px}.intro p{font-size:14px}h2{font-size:18px}.box,.headline{padding:15px}.headline .kicker{font-size:12px}.bar{width:40px}#chart{height:230px}td,th{padding:9px 10px}.scroll table{font-size:13px}.scroll td:first-child,.scroll th:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:2px 0 0 #e5ece8}.scroll th:first-child{background:#f3f6f4}.scroll tr.chosen td:first-child{background:var(--pale)}.metadata{gap:4px 10px}#readout{gap:5px 15px}.key{gap:7px 16px}}
 @media(max-width:530px){main,header,footer{padding-inline:13px}.headline,.box{padding:13px}.wordmark{font-size:17px}.controls{grid-template-columns:1fr;gap:10px}.seg button{font-size:14px}.stat .label,.stat span{font-size:12px}.stat b{font-size:24px}.stat:not(:first-child){padding-left:10px}.stat:nth-child(3){padding-left:0}.stats{gap:12px 7px}.between{gap:10px}.selector{grid-template-columns:minmax(0,1fr) auto}.selector button{font-size:13px;padding-inline:8px}.subtle,.metadata,.subtitle{font-size:13px}.note,.impact,.explain{font-size:13px}.num{margin-right:6px}#chart{height:210px}h1{font-size:27px}}
 @media print{body{background:white}main,header,footer{max-width:none;padding-inline:0}.box{break-inside:avoid}#lang,#range,.selector button{display:none}.headline,button{print-color-adjust:exact;-webkit-print-color-adjust:exact}.scroll{overflow:visible}td,th{font-size:10px;padding:5px}.bar{display:none}}
+#checkLink{color:var(--jade);display:inline-block;margin-top:9px;font-size:14px;font-weight:650;text-underline-offset:4px}#checkLink[hidden]{display:none}#checkBox{scroll-margin-top:12px;border-top:3px solid var(--jade)}#checkBox .seg button{font-size:13px}#checkDates{font-weight:600}
+#labLink{display:inline-block;margin:9px 18px 0 0;font-size:14px;font-weight:650}#labBox{scroll-margin-top:12px;border-top:3px solid var(--blue)}#labBox .controls{margin-top:16px;grid-template-columns:minmax(0,1.2fr) minmax(0,.55fr) minmax(0,1fr)}#labBox .selector{width:100%;min-width:0;grid-template-columns:minmax(0,1fr) auto}#labBox .selector button,#labAdd{background:var(--jade);color:white}#labBox button:disabled{opacity:.6;cursor:default}.labActions,#labChips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:13px 0}.labActions button,#labChips button{font-size:13px;min-height:33px;overflow-wrap:anywhere}#labChips{max-height:132px;overflow-y:auto;padding:4px}#labChips:empty{display:none}#labChips button{background:var(--pale);color:var(--jade);border-color:#bbdcd2}#labChart{display:block;background:#f6f8f7;border-radius:7px}#labCaption{margin:6px 0 16px}
+@media(max-width:840px){#labBox .controls{grid-template-columns:minmax(0,1fr) 110px}#labBox .controls>div:first-child{grid-column:auto}#labBox .controls>div:last-child{grid-column:1/-1}}@media(max-width:530px){#labBox .controls{grid-template-columns:minmax(0,1fr)}.labActions button{padding-inline:8px}}
 </style>
 </head>
 <body>
 <header><div class="wordmark"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#006959"/><path d="M8 23l7-9 6 6 7-10M8 28h20" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="28" cy="10" r="3" fill="#91e5ce"/></svg>CryptoAgent <small id="edition"></small></div><button id="lang">English</button></header>
 <main>
-<div class="intro"><div class="kicker" id="badge"></div><h1 id="title"></h1><p id="intro"></p></div>
+<div class="intro"><div class="kicker" id="badge"></div><h1 id="title"></h1><p id="intro"></p><a href="#labBox" id="labLink" hidden></a><a href="#checkBox" id="checkLink" hidden></a></div>
 <section class="controls">
 <div><label for="period" id="pLabel"></label><select id="period"></select></div>
 <div><span class="cap" id="sLabel"></span><div class="seg" id="scope" role="group" aria-labelledby="sLabel"><button id="all"></button><button id="btc"></button></div></div>
@@ -54,15 +57,38 @@ details{margin-top:16px}@media(max-width:740px){.scroll::after{content:"左右�
 <div id="dedupBox"><div class="divider"></div><h3 id="dedupTitle"></h3><p class="subtle" id="dedupInfo"></p>
 <div class="scroll"><table id="dedup"></table></div><p class="subtle" id="dedupExample"></p><div class="note" id="dedupNote"></div></div></section>
 <section class="box" id="swapBox"><h2 id="h4"></h2><p id="n4" class="subtitle"></p><div class="scroll"><table id="swap"></table></div><p class="subtle" id="swapNote"></p>
-<div id="vendors"><div class="divider"></div><h3 id="vendorTitle"></h3><p id="vendorInfo" class="subtle"></p><div class="scroll"><table id="outage"></table></div><p class="note" id="vendorNote"></p></div></section>
+<div id="vendors"><div class="divider"></div><h3 id="vendorTitle"></h3><p id="vendorInfo" class="subtle"></p><div class="scroll"><table id="outage"></table></div><p class="note" id="vendorNote"></p><div id="sharedBox"><div class="divider"></div><h3 id="sharedTitle"></h3><div class="scroll"><table id="sharedTable"></table></div><p class="subtle" id="sharedText"></p></div></div></section>
 <section class="box"><h2 id="h5"></h2><p id="n5" class="subtitle"></p><div class="scroll"><table id="windows"></table></div><p id="multi" class="note"></p></section>
+<section id="labBox" class="box" hidden>
+<h2 id="labTitle"></h2><p id="labIntro" class="subtitle"></p>
+<div class="controls">
+<div><label for="labPeriod" id="labPeriodLabel"></label><select id="labPeriod"></select></div>
+<div><label for="labFee" id="labFeeLabel"></label><select id="labFee"><option value="0">0 bp</option><option value="5">5 bp</option><option value="10" selected>10 bp</option><option value="25">25 bp</option></select></div>
+<div><label for="labSource" id="labSourceLabel"></label><div class="selector"><select id="labSource"></select><button id="labAdd"></button></div></div>
+</div>
+<div class="labActions"><button id="labFirst"></button><button id="labTop"></button><button id="labAll"></button><button id="labReset"></button></div>
+<div id="labChips"></div><p class="subtle" id="labMeta"></p>
+<div class="scroll" aria-live="polite"><table id="labStats"></table></div>
+<figure><svg id="labChart" role="img" width="100%" height="92" preserveAspectRatio="none" viewBox="0 0 1000 92"></svg><figcaption id="labCaption"></figcaption></figure>
+<p class="note" id="labCaution"></p></section>
+<section id="checkBox" class="box" hidden>
+<h2 id="checkTitle"></h2><p id="checkIntro" class="subtitle"></p>
+<div class="controls" style="margin-top:16px">
+<div><label id="checkLabel" for="checkPeriod"></label><select id="checkPeriod"></select></div>
+<div><span class="cap" id="checkTopic"></span><div class="seg" role="group" aria-labelledby="checkTopic"><button id="checkTheme"></button><button id="checkBtc"></button></div></div>
+<div><span class="cap" id="checkRule"></span><div class="seg" role="group" aria-labelledby="checkRule"><button id="checkCap"></button><button id="checkRaw"></button></div></div>
+</div><div class="metadata" id="checkDates"></div><div class="scroll"><table id="checkStats"></table></div><div class="note" id="checkWarn"></div><p class="subtle" style="margin-top:12px" id="checkExplain"></p>
+<div class="divider"></div><h3 id="checkSwapTitle"></h3><div class="scroll"><table id="checkSwap"></table></div><p class="subtle" id="checkSwapNote"></p></section>
 <section class="box"><h2 id="h6"></h2><details open><summary id="costLabel"></summary><div class="scroll"><table id="fees"></table></div><p class="subtle" id="drift"></p></details><details><summary id="methodLabel"></summary><div id="method"></div></details></section>
 </main>
 <footer><span id="endnote"></span><a id="evidence" href="https://github.com/2502319865z-sketch/CryptoAgent-Multi-Factor-Quantitative-Trading-Pipeline/blob/v2-development/docs/source_stability.md" target="_blank" rel="noopener"></a></footer>
+<script id="additional" type="application/json">{{FOLLOWUP}}</script>
 <script id="data" type="application/json">{{STUDIES}}</script>
 <script>
 'use strict'
 const D=JSON.parse(document.getElementById('data').textContent), $=id=>document.getElementById(id)
+const X=JSON.parse($('additional').textContent)
+let testPeriod='long_gdelt',testScope='theme',testRule='bounded'
 const keys=['original','guarded','adaptive','bounded'], periods=Object.keys(D)
 let zh=true, period=periods[0], mode='overlay', scope='all', rule='bounded', vendor='', chartState=null
 const L=(cn,en)=>zh?cn:en
@@ -74,7 +100,7 @@ const text=(id,v)=>{$(id).textContent=v}
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const names=()=>zh?['原规则','一致才交易','自适应','单源限权']:['Original','Guarded','Adaptive','Capped']
 const nm=k=>names()[keys.indexOf(k)]
-const feed=k=>({panic:'CryptoPanic',coindesk:'CoinDesk Data',yahoo:'Yahoo Finance',dlt:'DLT',katelabs:'katelabs',argus:'Argus'})[k]||k
+const feed=k=>({gdelt:'GDELT',doyle:'Doyle',tigzig:'TigZig',panic:'CryptoPanic',coindesk:'CoinDesk Data',yahoo:'Yahoo Finance',dlt:'DLT',katelabs:'katelabs',argus:'Argus'})[k]||k
 const labels=()=>({reference:L('2023–24 · 原样本','2023–24 · Reference'),earlier:'2022',tail:L('2025 · 年初','2025 · Jan–Feb'),yahoo:L('2025 · 上半年','2025 · Jan–Jun'),challenge:L('2025 · 6–12 月','2025 · Jun–Dec'),katelabs:L('2026 · 2–5 月','2026 · Feb–May'),argus:L('2026 · 5–7 月','2026 · May–Jul')})
 const report=()=>D[period][scope], M=()=>report().info, T=()=>report().tables[mode], overlay=()=>mode==='overlay'
 const price=(v)=>overlay() ? .5+.25*v : v
@@ -82,10 +108,11 @@ const table=(id,heads,rows)=>{$(id).innerHTML='<thead><tr>'+heads.map(v=>'<th sc
 const diff=(value,base)=>'<span class="'+(value<base?'down':value>base?'up':'')+'">'+pct(value)+'</span>'
 const heading=(i,value)=>{$('h'+i).innerHTML='<span class="num">0'+i+'</span>'+value}
 function staticText(){
+ showLab()
  document.documentElement.lang=zh?'zh-CN':'en'
  document.title='CryptoAgent · '+L('新闻来源压力测试','News source stress test')
  text('lang',L('English','简体中文'));text('edition',L('研究报告   /   BTC 新闻策略','Research   /   BTC news strategy'))
- text('badge',L('历史回测    /    2026.12.30','Historical replay   /   30 Dec 2026'))
+ text('badge',L('历史回测    /    2026.12.31','Historical replay   /   31 Dec 2026'))
  text('title',L('少一家新闻来源，BTC 回测会变多少？','What changes when a news source goes missing?'))
  text('intro',L('用相同的 BTC 行情、微调版 FinBERT 和交易成本，比较四种仓位规则。单家媒体的影响可以限制，换掉整个新闻库仍可能改变结论。','Four sizing rules share the same BTC prices, tuned FinBERT scores and fees. A cap limits a single publisher’s influence. Changing the archive can still change the result.'))
  text('pLabel',L('历史窗口','Replay window'));text('sLabel',L('标题范围','Headline coverage'));text('mLabel',L('仓位设置','Position design'))
@@ -148,10 +175,10 @@ function overview(){
  const scaled=overlay()&&rule!=='original'?L('。把原信号缩至相同的平均新闻仓位，最大偏差为 ','. Scaling the original to the same average absolute tilt gave a gap of ')+pct(current.scaled_original_gap):''
  text('control',control+scaled+L('。以上等仓位对照使用整段数据，仅用于比较。','. Matched controls use the whole window for attribution only.'))
 }
-function wealth(market,weights){
+function wealth(market,weights,rate=.001){
  let val=1,last=0;const a=[1]
  weights.forEach((pos,i)=>{const traded=Math.abs(pos-last)+(i===weights.length-1?Math.abs(pos):0)
- val*=1+pos*market[i]-.001*traded;a.push(val);last=pos})
+ val*=1+pos*market[i]-rate*traded;a.push(val);last=pos})
  return a
 }
 function sourceChart(reset=false){
@@ -287,7 +314,148 @@ function comparison(){
  ]
  $('method').innerHTML='<ul>'+notes.map(z=>'<li>'+z+'</li>').join('')+'</ul>'
 }
-function refresh(reset=true){overview();sourceChart(reset);stress();deduplication();swaps();comparison()}
+function validation(){
+ const box=$('checkBox')
+ box.hidden=!X.late
+ $('checkLink').hidden=box.hidden
+ if(box.hidden)return
+ text('checkLink',L('查看 2026 年后续验证 ↓','View the later 2026 check ↓'))
+ text('checkTitle',L('固定规则后，换一段行情再试','How did the frozen rules travel?'))
+ text('checkIntro',L('这组后续验证单独使用媒体内去重和 50% BTC 基础仓位。选取可观察到的新闻时间，重新计算信号。这里的筛选项独立于上面的历史回放。','This separate check uses within-source deduplication, observation timestamps and a 50% BTC base. Its controls are independent of the replay above.'))
+ text('checkLabel',L('验证区间与新闻库','Check dates and archive'))
+ text('checkTopic',L('标题关键词','Title filter'))
+ text('checkTheme',L('加密货币主题','Crypto theme'))
+ text('checkBtc',L('仅 BTC','BTC only'))
+ text('checkRule',L('对照规则','Comparison'))
+ text('checkCap',L('限权','Capped'))
+ text('checkRaw',L('取消发稿量折扣','No count discount'))
+ $('checkRaw').hidden=!X.sizes
+ const choices=[['long_gdelt',L('22 周 · GDELT 抽样','22 weeks · GDELT sample')],...['gdelt','doyle','tigzig'].map(k=>['short_'+k,L('4 周 · ','4 weeks · ')+feed(k)])]
+ $('checkPeriod').replaceChildren(...choices.map(([v,txt])=>new Option(txt,v)))
+ $('checkPeriod').value=testPeriod
+ const [window,id]=testPeriod.split('_')
+ const filter=x=>x.window===window&&x.feed===id&&x.scope===testScope
+ const subset=X.late.filter(filter), orig=subset.find(t=>t.rule==='original'), limited=subset.find(t=>t.rule==='bounded')
+ const chosen=(X.sizes||[]).find(t=>filter(t)&&t.rule===testRule)||limited
+ const ranges=window==='long'?'2026-07-22 → 2026-12-23':'2026-11-25 → 2026-12-23'
+ const selected=testRule==='bounded'?nm('bounded'):L('无折扣','No discount')
+ for(const [key,active] of [['checkTheme',testScope==='theme'],['checkBtc',testScope==='btc'],['checkCap',testRule==='bounded'],['checkRaw',testRule==='unsmoothed']])$(key).setAttribute('aria-pressed',String(active))
+ text('checkDates',ranges+'    ·    '+count(orig.articles)+L(' 条新闻，',' headlines, ')+count(orig.sources)+L(' 个来源，',' sources, ')+orig.missing_days+L(' 天没有合格新闻',' days without eligible news'))
+ const base=orig.half_net
+ table('checkStats',zh?['规则','累计净收益','最大偏差','最大回撤','最大仓位变化','新闻启用周','相对新闻幅度']:['Rule','Net return','Worst gap','Drawdown','Max shift','Active news weeks','Relative news size'],[orig,chosen].map((v,j)=>({chosen:j===1,cells:[j?selected:nm('original'),pct(v.net_return,true),pct(v.worst_gap),pct(v.drawdown),pp(v.max_move),v.active_signal+' / '+orig.weeks,pct(v.avg_signal/orig.avg_signal)]})))
+ const scale=chosen.avg_signal/orig.avg_signal
+ $('checkWarn').classList.toggle('caution',scale<.5)
+ const status=scale<.5?L('新闻平均调仓幅度不足原规则的一半。偏差变小可能来自仓位缩小。','Average news size is below half the original. A smaller tilt can also reduce sensitivity. '):''
+ text('checkWarn',status+L('把原规则的平均新闻幅度缩到相同水平后，最大偏差为 '+pct(chosen.matched_gap)+'。同期固定 50% BTC 的净收益为 '+pct(base,true)+'。','The original rule scaled to the same news size had a worst gap of '+pct(chosen.matched_gap)+'. A constant 50% BTC holding returned '+pct(base,true)+'.'))
+ text('checkExplain',L('相对新闻幅度是两种规则偏离 50% 基础仓位的平均绝对值之比。','Relative news size compares mean absolute deviations from the 50% base. ')+(chosen.relative_ceiling==null?'':L('按当前逐日覆盖和单源上限，最多能保留原规则的 '+pct(chosen.relative_ceiling)+'。','Coverage and the deletion limit allow at most '+pct(chosen.relative_ceiling)+' of the original size. '))+L('取消折扣是看到后续结果才做的探索，未用于选模型。','Removing the discount is a post-hoc diagnostic.'))
+ text('checkSwapTitle',L('同一段 4 周行情，更换整套新闻库','Switching archives on the same four weeks'))
+ const pair=X.swaps.filter(v=>v.scope===testScope&&v.rule==='original')
+ table('checkSwap',zh?['新闻库对照','原规则偏差','限权偏差','限权后方向相反']:['Archive pair','Original gap','Capped gap','Opposite capped tilts'],pair.map(v=>{
+ const cap=X.swaps.find(t=>t.scope===testScope&&t.rule==='bounded'&&t.first===v.first&&t.second===v.second)
+ return {cells:[feed(v.first)+' → '+feed(v.second),pct(v.gap),diff(cap.gap,v.gap),cap.opposite+' / 4']}
+ }))
+ text('checkSwapNote',L('这里只比较事先固定的原规则与限权规则。4 周与 22 周样本尾部重叠。GDELT 每天只抽取 6 个批次。Doyle 和 TigZig 使用发布时间和首次采集时间中较晚者。','Only the two frozen rules appear in this table. The four weeks overlap the end of the 22-week sample. GDELT uses six batches per day. Doyle and TigZig use the later of publication and first observation.'))
+}
+function sharedGroups(){
+ const groups=(X.shared||[]).filter(v=>v.window===period&&v.scope===scope)
+ $('sharedBox').hidden=!overlay()||!groups.length
+ if($('sharedBox').hidden)return
+ text('sharedTitle',L('四个库同时移除同名来源','Removing a shared source across all four archives'))
+ const lines=['original','bounded'].map(k=>{
+ const rs=groups.filter(t=>t.rule===k), worst=rs.reduce((a,b)=>Math.abs(a.gap)>=Math.abs(b.gap)?a:b)
+ return {chosen:k===rule,cells:[nm(k),rs.length,E(worst.group),pct(Math.abs(worst.gap)),pp(Math.max(...rs.map(t=>t.max_move))),pct(worst.base_net,true)]}
+ })
+ table('sharedTable',zh?['规则','同名组数','影响最大的一组','最大偏差','最大仓位变化','四库净收益']:['Rule','Groups','Most sensitive ID','Worst gap','Max shift','Four-feed net'],lines)
+ text('sharedText',L('固定各库去重结果，按名称去除大小写、空格及标点差异后同时移除。同名可能属于不同机构，异名也可能属于同一家。','After frozen deduplication, names are matched ignoring case and separators. Spelling can merge unrelated outlets or miss aliases.'))
+}
+let labIndex=0, removed=new Set()
+const labOrder=b=>b.sources.map((s,i)=>i).sort((u,v)=>Math.abs(b.impact[v])-Math.abs(b.impact[u])||u-v)
+function labPositions(b, lost){
+ const n=b.market.length+b.offset, scores=new Float64Array(n)
+ const counts=Array.from({length:n},()=>new Uint16Array(7))
+ b.sources.forEach(([,weeks],k)=>{
+  if(lost.has(k))return
+  let prev=-2, last=0
+  for(const token of weeks.split(' ')){
+   const [a,c,mask,dir]=token.split(':'), i=Number(a)-1, bits=parseInt(mask,16)
+   for(let d=0;d<7;d++)counts[i][d]+=(bits>>d)&1
+   const m=prev===i-1?Math.min(last,Number(c)):0
+   scores[i]+=.2*Number(dir)*m/(m+5)
+   prev=i;last=Number(c)
+  }
+ })
+ const low=counts.map(row=>Math.min(...row))
+ return b.market.map((_,j)=>{
+  const i=j+b.offset, limit=i?Math.min(1,.2*Math.min(low[i-1],low[i])):0
+  return .5+.25*(Math.abs(scores[i])<1e-12?0:Math.max(-limit,Math.min(limit,scores[i])))
+ })
+}
+function labPath(b,lost,rate){
+ const pos=labPositions(b,lost), nav=wealth(b.market,pos,rate)
+ let peak=1,dd=0
+ for(const x of nav){peak=Math.max(peak,x);dd=Math.min(dd,x/peak-1)}
+ return {pos,end:nav.at(-1),dd}
+}
+function labTitleFor(b){
+ const name=labels()[b.window]||(b.window==='long'?'2026 · 07–12':'2026 · 11–12')
+ return name+' / '+feed(b.feed)+' / '+(b.scope==='btc'?'BTC':b.scope==='theme'?L('主题','Theme'):L('全部','All'))
+}
+function showLab(){
+ if(!X.books?.length)return
+ $('labBox').hidden=$('labLink').hidden=false
+ text('labLink',L('自选媒体重算 ↓','Simulate outages ↓'))
+ text('labTitle',L('如果多家媒体同时断供呢？','What if several publishers disappear together?'))
+ text('labIntro',L('此处独立选择样本。先在每家媒体内部去重，再用单源限权规则调整 50% 的 BTC 基础仓位。列表按单独移除时的净值偏差排序，排序费率固定为 10 个基点。','Choose a separate sample here. Headlines are deduplicated within each publisher. Capped news votes adjust a 50% BTC holding. Sources are ranked by individual wealth impact at 10 bp.'))
+ text('labPeriodLabel',L('窗口、新闻库与范围','Period, archive and scope'))
+ text('labFeeLabel',L('单边成本','One-way cost'))
+ text('labSourceLabel',L('选择一家媒体','Choose a publisher'))
+ text('labAdd',L('移除','Remove'));text('labFirst',L('仅移除第一家','First only'));text('labTop',L('移除前三家','First three'));text('labAll',L('全部断供','Remove all'));text('labReset',L('全部恢复','Restore all'))
+ $('labPeriod').replaceChildren(...X.books.map((b,i)=>new Option(labTitleFor(b),i)))
+ $('labPeriod').value=labIndex
+ labUpdate()
+}
+function labUpdate(){
+ const b=X.books[labIndex], order=labOrder(b), selected=$('labSource').value
+ const options=order.filter(i=>!removed.has(i))
+ $('labSource').replaceChildren(...options.map(i=>new Option(b.sources[i][0],i)))
+ if(selected!==''&&options.includes(+selected))$('labSource').value=selected
+ $('labSource').disabled=$('labAdd').disabled=!options.length
+ $('labReset').disabled=!removed.size
+ $('labChips').replaceChildren(...Array.from(removed,i=>{
+   const el=document.createElement('button')
+   el.textContent=b.sources[i][0]+' ×'
+   el.setAttribute('aria-label',L('恢复 ','Restore ')+b.sources[i][0])
+   el.onclick=()=>{removed.delete(i);labUpdate()}
+   return el
+ }))
+ const rate=Number($('labFee').value)/10000, base=labPath(b,new Set(),rate), after=labPath(b,removed,rate)
+ const diff=after.pos.map((x,i)=>x-base.pos[i]), changed=diff.filter(x=>Math.abs(x)>1e-10).length
+ const max=Math.max(...diff.map(Math.abs)), at=diff.findIndex(x=>Math.abs(x)===max)
+ const n=diff.length, gap=after.end/base.end-1
+ text('labMeta',L('已移除 ','Removed ')+removed.size+' / '+b.sources.length+L(' 家媒体，可点击名称恢复。共 ',' publishers. Click a name to restore it. ')+n+L(' 周，仓位变化 ',' weeks, target changed in ')+changed+L(' 周。',' weeks.'))
+ table('labStats',zh?['新闻来源','净收益','相对净值偏差','最大仓位变化','最大回撤']:['Coverage','Net return','Wealth gap','Max shift','Max drawdown'],[
+  {cells:[L('完整','Full'),pct(base.end-1,true),'—','—',pct(base.dd)]},
+  {chosen:true,cells:[L('模拟','Scenario'),pct(after.end-1,true),pct(gap,true),pp(max),pct(after.dd)]}])
+ const scale=40/Math.max(.05,max), w=1000/n
+ $('labChart').innerHTML='<path d="M0 46H1000" stroke="#90a9a3"/>'+diff.map((x,i)=>{
+   const h=Math.abs(x)*scale
+   return '<rect x="'+(i*w+w*.08)+'" width="'+(w*.84)+'" y="'+(46-(x>0?h:0))+'" height="'+h+'" fill="'+(x>0?'#007a65':'#ad5024')+'"><title>'+E(b.dates[i]+' · '+pp(x,true))+'</title></rect>'
+ }).join('')
+ const description=L('每周仓位差，向上为增持，向下为减持。柱高按当前情景缩放。','Weekly target changes. Up means more BTC, down means less. Heights scale to this scenario. ')+(changed?L('变化最大的一周截至 ','Largest shift, week ending ')+b.dates[at]+'  ·  '+pct(base.pos[at])+' → '+pct(after.pos[at]):L('所有周的仓位相同。','All targets were unchanged.'))
+ text('labCaption',description);$('labChart').setAttribute('aria-label',description)
+ text('labCaution',L('单家媒体断供时，每周仓位变化最多 5 个百分点。多家同时断供会改变每天的覆盖率，必须重新计算。这个上限不约束收益或回撤。','A single outage can move a weekly target by at most 5 percentage points. Joint outages change daily coverage, so each combination is recalculated. Returns and drawdowns are uncapped.'))
+}
+$('labPeriod').onchange=e=>{labIndex=+e.target.value;removed.clear();$('labSource').value='';labUpdate()}
+$('labFee').onchange=labUpdate
+$('labAdd').onclick=()=>{if($('labSource').value!=='')removed.add(+$('labSource').value);labUpdate()}
+for(const [btn,n] of [['labFirst',1],['labTop',3],['labAll',Infinity],['labReset',0]]){
+ $(btn).onclick=()=>{removed=new Set(labOrder(X.books[labIndex]).slice(0,n));labUpdate()}
+}
+if(X.books?.length)removed.add(labOrder(X.books[0])[0])
+function refresh(reset=true){overview();sourceChart(reset);stress();deduplication();swaps();sharedGroups();comparison();validation()}
+$('checkPeriod').onchange=e=>{testPeriod=e.target.value;validation()}
+for(const [key,val] of [['checkTheme','theme'],['checkBtc','btc']])$(key).onclick=()=>{testScope=val;validation()}
+for(const [key,val] of [['checkCap','bounded'],['checkRaw','unsmoothed']])$(key).onclick=()=>{testRule=val;validation()}
 $('lang').onclick=()=>{zh=!zh;staticText();refresh(false)}
 $('period').onchange=e=>{period=e.target.value;refresh()}
 for(const k of ['all','btc'])$(k).onclick=()=>{scope=k;refresh()}
