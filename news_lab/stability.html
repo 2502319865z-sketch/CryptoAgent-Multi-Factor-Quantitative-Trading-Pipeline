@@ -70,7 +70,9 @@ details{margin-top:16px}@media(max-width:740px){.scroll::after{content:"左右�
 <div id="labChips"></div><p class="subtle" id="labMeta"></p>
 <div class="scroll" aria-live="polite"><table id="labStats"></table></div>
 <figure><svg id="labChart" role="img" width="100%" height="92" preserveAspectRatio="none" viewBox="0 0 1000 92"></svg><figcaption id="labCaption"></figcaption></figure>
-<p class="note" id="labCaution"></p></section>
+<p class="note" id="labCaution"></p>
+<div id="delayBox" hidden><div class="divider"></div><h3 id="delayTitle"></h3><p class="subtle" id="delayIntro"></p>
+<div class="scroll"><table id="delayTable"></table></div><p class="subtle" id="delayNote"></p></div></section>
 <section id="checkBox" class="box" hidden>
 <h2 id="checkTitle"></h2><p id="checkIntro" class="subtitle"></p>
 <div class="controls" style="margin-top:16px">
@@ -414,8 +416,22 @@ function showLab(){
  $('labPeriod').value=labIndex
  labUpdate()
 }
+function showDelay(b){
+ const rows=(X.delays||[]).filter(r=>r.window===b.window&&r.feed===b.feed&&r.scope===b.scope)
+ $('delayBox').hidden=!rows.length
+ if(!rows.length)return
+ text('delayTitle',L('周二的新闻晚到一天，会怎样？','What happens when Tuesday news arrives a day late?'))
+ text('delayIntro',labTitleFor(b)+'  ·  '+L('单独模拟 '+count(rows[0].incidents)+' 次延迟。每次推迟一家媒体周二的全部新闻，周三补齐。沿用所选样本，固定费率 10 个基点，忽略上方的移除名单。','Test '+count(rows[0].incidents)+' delays separately, moving one publisher’s Tuesday batch to Wednesday. Same sample, fixed 10 bp fee, independent of the removal list.'))
+ const names={arrival:L('按到达日计入','Arrival day'),dated:L('恢复后按原日计入','Original date'),quarantine:L('告警后暂时排除','Quarantine')}
+ table('delayTable',zh?['处理方法','规则','仓位有变化的情景','超过 5 个百分点','最大仓位变化','最大净值偏差','平均绝对偏差']:['Policy','Rule','Changed scenarios','Over 5 pp','Max shift','Worst gap','Mean abs. gap'],
+ rows.map(r=>({chosen:r.rule==='bounded',cells:[names[r.policy],nm(r.rule),count(r.changed),count(r.above_five),pp(r.max_move),pct(r.worst_gap),fmt(r.mean_abs_gap*100,3)+'%']})))
+ const biggest=rows.find(r=>r.policy==='arrival'&&r.rule==='bounded')
+ const detail=biggest.max_move>1e-10?L('按到达日计入时，'+biggest.shift_source+' 在 '+biggest.shift_tuesday+' 的批次延迟，使限权策略在截至 '+biggest.week_ending+' 的一周从 '+pct(biggest.before)+' 变成 '+pct(biggest.after)+'。','With arrival timing, delaying '+biggest.shift_source+' on '+biggest.shift_tuesday+' moved the capped target from '+pct(biggest.before)+' to '+pct(biggest.after)+' in the week ending '+biggest.week_ending+'. '):''
+ text('delayNote',detail+L('只漏掉部分报道可能改变该媒体的投票方向。收到可靠告警后，可在当次计算中排除该媒体，恢复后再按原日期使用。已经决定的仓位保持不变。','A partial delay can reverse a vote. Quarantine requires a reliable alert, skips the publisher for one cutoff and uses original dates after recovery. Past trades stay fixed.'))
+}
 function labUpdate(){
  const b=X.books[labIndex], order=labOrder(b), selected=$('labSource').value
+ showDelay(b)
  const options=order.filter(i=>!removed.has(i))
  $('labSource').replaceChildren(...options.map(i=>new Option(b.sources[i][0],i)))
  if(selected!==''&&options.includes(+selected))$('labSource').value=selected

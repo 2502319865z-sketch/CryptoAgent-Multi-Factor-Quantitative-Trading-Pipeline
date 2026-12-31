@@ -24,13 +24,19 @@ def calendar(date):
     return Window("local", str(opening.date()), str(ending.date()))
 
 
-def local_decision(path, date, scope, cache, selection, device="auto", batch_size=64):
+def local_decision(path, date, scope, cache, selection, device="auto", batch_size=64,
+                   *, timing=None, quarantine=None):
     """Keep all past keys before selecting 14 days. No scores, prices or future rows required."""
     from .archive import load_local
     from .transfer import score_later
 
     window = calendar(date)
-    prefix = load_local(path, within=True, before=pd.Timestamp(window.start, tz="UTC"))
+    timing = timing or ("dated" if quarantine is not None else "arrival")
+    prefix = load_local(path, within=True, before=pd.Timestamp(window.start, tz="UTC"), timing=timing)
+    if quarantine is not None:
+        if timing != "dated" or not prefix.source.eq(quarantine).any():
+            raise ValueError("Quarantine requires dated history and a known publisher ID")
+        prefix = prefix.loc[prefix.source.ne(quarantine)]
     sample = window_rows(prefix, window)
     if sample.empty:
         raise ValueError("No local inputs for the requested 14 days")
@@ -38,6 +44,10 @@ def local_decision(path, date, scope, cache, selection, device="auto", batch_siz
         scored = score_later(sample, cache, selection, device, batch_size)
     result = decision(scored, date, scope)
     result["deduplication"] = "within"
+    if timing == "dated":
+        result["timing"] = timing
+    if quarantine is not None:
+        result["quarantined_source"] = quarantine
     return result
 
 
@@ -90,6 +100,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Deduplicated scores Parquet, or a CSV with --raw")
     parser.add_argument("--raw", action="store_true", help="Deduplicate local CSV within each source before scoring")
+    parser.add_argument("--timing", choices=["arrival", "dated"],
+                        help="With --raw, use arrival day or original day after the availability check")
+    parser.add_argument("--quarantine", metavar="SOURCE",
+                        help="With --raw, exclude an externally flagged source at this cutoff. Implies dated.")
     parser.add_argument("--cache", type=Path, default=Path("news_cache"))
     parser.add_argument("--selection", type=Path, default=Path("news_output/trained/cryptolin/title/selection.json"))
     parser.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
@@ -97,9 +111,13 @@ if __name__ == "__main__":
     parser.add_argument("--date", required=True, help="Wednesday at the start of the return week")
     parser.add_argument("--scope", choices=("all", "btc"), default="all")
     args = parser.parse_args()
+    if (args.timing or args.quarantine is not None) and not args.raw:
+        parser.error("--timing and --quarantine require --raw and a CSV with timestamps")
+    if args.quarantine is not None and args.timing == "arrival":
+        parser.error("--quarantine uses dated history")
     if args.raw:
         result = local_decision(args.input, args.date, args.scope, args.cache, args.selection,
-                                args.device, args.batch_size)
+                                args.device, args.batch_size, timing=args.timing, quarantine=args.quarantine)
     else:
         result = decision(pd.read_parquet(args.input, columns=KEEP), args.date, args.scope)
     print(json.dumps(result, allow_nan=False, indent=2))

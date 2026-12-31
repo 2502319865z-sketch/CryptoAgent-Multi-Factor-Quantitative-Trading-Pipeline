@@ -25,8 +25,10 @@ MARKET_START = "2023-01-01"
 MARKET_END = "2024-12-31"
 
 
-def load_local(path, *, within=False, before=None):
-    """Read the original stage_1_news_raw.csv, discarding any supplied sentiment."""
+def load_local(path, *, within=False, before=None, timing="arrival"):
+    """Discard supplied scores and enforce availability before assigning a historical day."""
+    if timing not in ("arrival", "dated") or (timing == "dated" and (not within or before is None)):
+        raise ValueError("Dated records require a cutoff and publisher-local deduplication")
     data = pd.read_csv(path, dtype={"id": str, "source": str}, usecols=lambda col: col in {
         "id", "title", "date", "timestamp", "source", "url", "source_url", "published_on",
         "first_seen", "ingested_at",
@@ -40,13 +42,14 @@ def load_local(path, *, within=False, before=None):
         times = data[fields].apply(pd.to_datetime, utc=True, format="mixed")
         if times.isna().any().any():
             raise ValueError("Missing publication or arrival time")
-        data["timestamp"] = times.max(axis=1)
+        available = times.max(axis=1)
+        data["timestamp"] = times.timestamp if timing == "dated" else available
     if "id" not in data:
         data["id"] = np.arange(len(data)).astype(str)
     if "source_url" not in data:
         data["source_url"] = data.get("url", "")
     if before is not None:
-        time = pd.to_datetime(data.timestamp, utc=True, errors="raise")
+        time = available if within else pd.to_datetime(data.timestamp, utc=True, errors="raise")
         if time.isna().any():
             raise ValueError("Missing local timestamps")
         data = data.loc[time < before].copy()

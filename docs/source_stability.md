@@ -108,6 +108,26 @@ The theme sample had one missing day. Its maximum drawdown worsened from −26.0
 
 **Why low activity matters.** Removing all `m` sources on the thinnest day forces a zero news tilt. If each deletion can change the signal by at most 0.20, stepping through these deletions limits the original signal to `0.20 × m` or less. Seven of the 22 window, feed and scope combinations cannot retain half the original mean absolute tilt under these constraints. The BTC-only 22-week ceiling is 28%. Removing only the count discount after seeing the results raised theme activity from 23.95% to 33.00% but enlarged the gap from 0.45% to 2.00%. This [diagnostic](sparse/smoothing.csv) was exploratory and did not replace the frozen rule.
 
+## What if news arrives one day late?
+
+A full outage removes one vote. A partial delay can **reverse** that vote. A publisher changing from almost −0.20 to almost +0.20 can move the overlay by nearly 10 percentage points, even when every article eventually arrives.
+
+We [specified this diagnostic](https://github.com/2502319865z-sketch/CryptoAgent-Multi-Factor-Quantitative-Trading-Pipeline/blob/bdbc3cd3890efd9093c205952ee80a4d6c24ff35/docs/source_stability_protocol.md#publisher-delay-diagnostic-after-the-source-study-31-december-2026) after seeing the earlier results. In each scenario one publisher's entire nonempty Tuesday batch arrives exactly 24 hours late. The Wednesday 00:00 UTC information cutoff excludes that batch. The simulation keeps the same deduplicated article IDs, classifier scores, Wednesday closes and 10 bp fee. Each incident starts with a clean history.
+
+| Capped overlay across 22 samples | Scenarios with a changed target | Over 5 pp | Largest shift | Largest wealth gap |
+| --- | ---: | ---: | ---: | ---: |
+| Assign stories to arrival day | 7,137 | 1,092 | 9.90 pp | 2.90% |
+| Restore original dates once observable | 3,128 | 303 | 9.76 pp | 2.71% |
+| Exclude the alerted source for one decision | 4,646 | 0 | 5.00 pp | 1.46% |
+
+Each row covers the same **12,865 publisher-Tuesday scenarios**, including warm-up, last-week and no-change cases. Scopes and overlapping dates are counted separately. These tests cannot estimate true incident frequency. The [132 comparisons](delays.csv) include the original rule and both beneficial and adverse changes. The delay table in the HTML report follows the selected sample, with fixed 10 bp costs and no additional removals.
+
+- **Arrival day** changes the observations in two adjacent news weeks. One late batch can affect three decisions. Delaying `coinotag` on 26 November 2024 moved the 4 December BTC target from 60.01% to 69.91%. Both timestamp conventions saw 5,589 headlines by 4 December.
+- **Restoring dates** keeps Tuesday as the story date once the late records are available. It never rewrites a past trade. Compared with arrival timing, the average absolute wealth gap fell in 22 of 22 samples. The worst gap fell in 19 and tied in three. This requires trustworthy original dates and availability logs.
+- **Excluding an alerted publisher** omits its two-week history at the affected decision only. After recovery, use original dates for later decisions. This respected the 5-point limit and reduced the worst gap against arrival timing in 18 of 22 samples, but increased the average absolute gap in 17. It assumes a reliable alert before the cutoff. Silence alone cannot distinguish an incident from a quiet news day.
+
+The capped rule made many more small adjustments than the original. In the 3,993 all-news reference cases using arrival dates, its targets changed in 2,142 cases versus 17. The worst wealth gap fell from 6.97% to 1.82%, while the mean absolute gap rose from 0.016% to 0.059%. Reducing the largest disruption and reducing average error are different goals. Use the date recovery diagnostic to investigate the latter. Reserve quarantine for independently confirmed interruptions. The project defaults remain unchanged.
+
 ## Stress tests that can change the interpretation
 
 - **Other sizing rules.** On the frozen all-news long/short reference, the original, guarded, adaptive and capped rules returned +246.64%, +83.52%, +140.30% and +90.97%, respectively. Their worst gaps were 50.81%, 17.94%, 22.88% and 17.13%. Guarded requires agreement under all single exclusions and takes the weakest magnitude capped at one. Adaptive shrinks positions when the exclusions disagree strongly. Guarded eliminated the original 50 sign flips, but had a larger mean movement relative to exposure. The capped signal crossed zero 133 times under deletions, usually in small steps. Its drawdown worsened from −27.62% to −35.50%. The separate BTC-only long/short gap fell from 36.00% to 10.30%. [Full rule grid](stability/summary.csv)
@@ -150,6 +170,7 @@ python -m news_lab.dedup_stress
 python -S -m news_lab.rolling_stress --folder news_output/stability/report
 python -m news_lab.observed_study --target news_output/stability/observed
 python -m news_lab.sparse_study --target news_output/stability/sparse
+python -m news_lab.delay_study --target news_output/stability/delays.csv
 python -S -m news_lab.stability_report --folder news_output/stability/report
 python -m pytest -q
 ```
@@ -166,6 +187,16 @@ python -m news_lab.decision news_output/coindesk-tuned/scores.parquet --date 202
 The first command uses publisher-local deduplication and scores only the eligible period. It yields 2,866 articles, 49 sources and 44 with paired coverage. The original signal flips under 11 single removals. The capped overlay has a 69.93% BTC target with a largest change of 4.80 points. The second command uses the earlier globally deduplicated scores and reproduces the 21 reversals discussed above. Neither command sends orders.
 
 For your own CSV supply `source`, `title` and one of `timestamp`, `published_on` or `date` in UTC. Preserve history before the input fortnight because older duplicates reserve their keys. Use stable IDs, namespace an ID if publishers reuse it and provide `first_seen` or `ingested_at` when possible. With `--raw`, the latest supplied availability time wins. The command requires at least two eligible publishers and locally trained checkpoints. To save scores for later inspection use `python -m news_lab.archive --input my.csv --tuned --within-source --offline` with a populated cache and eligible dates.
+
+### Inspect a late batch from local history
+
+```bash
+python -m news_lab.decision my.csv --raw --date 2024-11-27 --timing dated
+python -m news_lab.decision my.csv --raw --date 2024-11-27 --quarantine coinotag
+python -m news_lab.decision my.csv --raw --date 2024-12-04 --timing dated
+```
+
+Supply publication timestamps and at least one arrival column to distinguish late stories. With `--timing dated` the loader first drops records unavailable at the cutoff, then applies publisher-local deduplication using original timestamps. The default `--timing arrival` uses the latest available timestamp for both filtering and grouping. The explicit `--quarantine` flag requires a known publisher, implies dated timing and applies only to that decision. Omit it when the feed has recovered. The tool has no incident detector. Raw history can contain late duplicates whose eligibility changes with time, while the batch test holds article membership fixed. Preserve prior decisions separately. [Batch test](../news_lab/delay_study.py) · [Local decision code](../news_lab/decision.py)
 
 ## Input provenance
 

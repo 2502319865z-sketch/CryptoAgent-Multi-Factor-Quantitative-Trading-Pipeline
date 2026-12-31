@@ -18,7 +18,8 @@ MODES = ("signal", "overlay")
 ROOT = Path(__file__).resolve().parents[1] / "docs/stability"
 STRINGS = {"window", "scope", "source", "rule", "start", "end", "kind", "archive_feed",
            "first_news", "last_news", "week_ending", "substitute", "calendar", "mode", "seed", "policy",
-           "worst_ending", "model", "scheme", "first", "second", "feed", "max_gap_source", "group", "vendors"}
+           "worst_ending", "model", "scheme", "first", "second", "feed", "max_gap_source", "group", "vendors",
+           "shift_source", "shift_tuesday", "gap_source", "gap_tuesday"}
 
 
 def rows(folder, name, *, sparse=False):
@@ -223,6 +224,41 @@ def packet(folder):
     return studies
 
 
+def delays(folder, sizes):
+    """Reconcile 24-hour delay scenarios with the clean publisher-local run."""
+    table = list(rows(folder, "delays"))
+    key = lambda r: (r["window"], r["feed"], r["scope"], r["rule"])
+    ref = {key(r): r for r in sizes if r["rule"] in ("original", "bounded")}
+    expected = {(k, p) for k in ref for p in ("arrival", "dated", "quarantine")}
+    if len(table) != len(expected) or {(key(r), r["policy"]) for r in table} != expected:
+        raise ValueError("Incomplete delay table")
+    counts = {}
+    for r in table:
+        k, policy = key(r), r["policy"]
+        control = ref[k]
+        check(r["weeks"], control["weeks"], "delay horizon")
+        check(r["net_return"], control["net_return"], "delay reference net")
+        latest = 3 if policy == "arrival" else 1
+        if (not 0 <= r["above_five"] <= r["changed"] <= r["incidents"] <= r["articles"]
+                or not r["changed"] <= r["changed_targets"] <= latest*r["changed"]
+                or r["max_affected"] > latest or r["mean_abs_gap"] > r["worst_gap"] + 1e-9
+                or r["articles"] > control["articles"]):
+            raise ValueError("Invalid delay counts or gap")
+        check(r["incidents"], counts.setdefault(k[:3], r["incidents"]), "delay incidents")
+        extreme = max(abs((1+r[name])/(1+r["net_return"]) - 1) for name in ("min_net", "max_net"))
+        check(r["worst_gap"], extreme, "delay extreme")
+        check(r["worst_gap"], abs(r["signed_gap"]), "signed delay gap")
+        if r["max_move"] > 1e-10:
+            check(abs(r["after"] - r["before"]), r["max_move"], "delay target move")
+            tuesday = date.fromisoformat(r["shift_tuesday"])
+            end = date.fromisoformat(r["week_ending"])
+            if tuesday.weekday() != 1 or (end-tuesday).days not in [8, 15, 22][:latest]:
+                raise ValueError("Invalid delay decision date")
+        if k[-1] == "bounded" and r["max_move"] > (.05 if policy == "quarantine" else .10) + 1e-9:
+            raise ValueError("Invalid delay shift")
+    return table
+
+
 def followup(folder, studies):
     """Check late replays and reconcile the separate activity and shared-ID diagnostics."""
     observed, sparse = folder.parent / "observed", folder.parent / "sparse"
@@ -292,6 +328,8 @@ def followup(folder, studies):
         for row in shared + outages:
             check((1+row["net_return"])/(1+row["base_net"]) - 1, row["gap"], "joint loss")
         result.update(sizes=sizes, shared=shared, outages=outages)
+        if (folder.parent / "delays.csv").exists():
+            result["delays"] = delays(folder.parent, sizes)
         if any(sparse.glob('votes_*.csv')):
             from .outage_lab import books
             result['books'] = books(folder)

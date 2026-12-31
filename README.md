@@ -72,7 +72,11 @@ average news position. In a separate 22-week GDELT sample it fell from
 4.80% to 0.45%, while net return weakened from −13.31% to −14.30%.
 The 5-point limit applies to one publisher's effect on a weekly target.
 It cannot guarantee steadier profits or protect against a complete feed swap.
-The original trading demo remains unchanged.
+A [one-day delay](docs/source_stability.md#what-if-news-arrives-one-day-late)
+can even reverse a publisher's vote. Across 12,865 simulated delays, assigning
+recovered stories to their original dates reduced the number of capped
+position changes over five points from 1,092 to 303. The original trading
+demo remains unchanged.
 
 **Try it offline** with Python 3.13 and the committed results. Open
 `news_output/stability.html` and choose **Simulate outages** to remove
