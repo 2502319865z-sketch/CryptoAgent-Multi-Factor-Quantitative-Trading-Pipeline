@@ -141,3 +141,35 @@ bound on the identity matching problem. Different spellings, syndication,
 ownership and correlated events remain unresolved. Do not assume an ID
 identifies a corporate entity. Keep all diagnostics separate from the
 primary rules and the fixed follow-up.
+
+## Publisher delay diagnostic after the source study, 31 December 2026
+
+All preceding results and dates have been seen. This is an operational stress test, not
+an additional holdout or a new trading rule. Freeze the original and capped overlays,
+publisher-local deduplication, article scores, 50% base, 25% news budget, target-change
+costs of 10 bp, the 14 historical comparisons and eight later comparisons.
+
+* Delay one **nonempty Tuesday batch of one publisher** by 24 hours at a time. Test
+  every such combination including warm-up and final Tuesdays, even when it changes
+  no position. Freeze news at 00:00 UTC on Wednesday and take the target at the
+  Wednesday close as before. A delayed batch is unavailable at the first cutoff.
+  Scores and membership after within-source deduplication stay fixed. Move the
+  affected counts and score totals, never use a later observation early. No other
+  publisher changes. The last batch may arrive outside the sample.
+* Compare three ways to handle the same backlog. With **arrival** timing, delayed
+  stories count on Wednesday. With **dated** replay, retain their original day once
+  available and leave earlier trades alone. With **quarantine**, use an explicit
+  external incident flag to omit that publisher from the whole two-week calculation
+  at the affected cutoff, then use the recovered, originally dated history. The last
+  policy assumes reliable monitoring, original timestamps and complete next-day
+  recovery. Do not infer an outage from an empty news day.
+* For each combination report the affected targets and worst absolute relative
+  ending-wealth gap versus clean history after all fees. Compare the worst target
+  shift, how often it exceeds five points and the net range for each policy. Include
+  ties and no-op scenarios. A different vote from one publisher can change the
+  capped overlay by up to 10 points. Complete omission still has the five-point
+  bound. A batch moving to the next week can affect three successive decisions.
+  A smaller target change alone need not improve ending wealth.
+* Measure incident frequency and alert accuracy separately on future operational
+  logs if available. Neither is identifiable from this replay. Do not select a
+  policy based on historical returns or overwrite the earlier benchmark.
