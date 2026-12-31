@@ -59,10 +59,16 @@ def first_occurrences(df, *, within=False):
              | (df.article_key.ne("") & df.duplicated(keys + ["article_key"])))
 
 
-def unique_news(frame):
-    """Keep earliest occurrences, dropping repeats even across split boundaries."""
+def unique_news(frame, *, within=False):
+    """Apply the legacy global rule or isolate the duplicate keys of each publisher."""
     df = ordered_news(frame)
-    df = df.loc[first_occurrences(df)].copy().reset_index(drop=True)
+    if within:
+        if "source" not in df or df.source.isna().any() or df.source.str.strip().eq("").any():
+            raise ValueError("Publisher-local deduplication requires a nonempty source for every row")
+        df["source"] = df.source.str.strip()
+        if (df.groupby("id").source.nunique() > 1).any():
+            raise ValueError("Each article ID must belong to one source. Namespace reused IDs first.")
+    df = df.loc[first_occurrences(df, within=within)].copy().reset_index(drop=True)
     df["btc_title"] = df.title.str.contains(BTC)
     return df
 

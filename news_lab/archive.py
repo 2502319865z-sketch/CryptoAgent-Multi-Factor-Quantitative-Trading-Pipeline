@@ -25,22 +25,34 @@ MARKET_START = "2023-01-01"
 MARKET_END = "2024-12-31"
 
 
-def load_local(path):
+def load_local(path, *, within=False, before=None):
     """Read the original stage_1_news_raw.csv, discarding any supplied sentiment."""
-    data = pd.read_csv(path, dtype={"id": str}, usecols=lambda col: col in {
-        "id", "title", "date", "timestamp", "source", "url", "source_url",
+    data = pd.read_csv(path, dtype={"id": str, "source": str}, usecols=lambda col: col in {
+        "id", "title", "date", "timestamp", "source", "url", "source_url", "published_on",
+        "first_seen", "ingested_at",
     })
-    if "title" not in data or not ({"date", "timestamp"} & set(data)):
-        raise ValueError("Expected title and either date or timestamp")
+    if "title" not in data or not ({"date", "timestamp", "published_on"} & set(data)):
+        raise ValueError("Expected title and a timestamp, published_on or date column")
     if "timestamp" not in data:
-        data["timestamp"] = data.date
+        data["timestamp"] = data.published_on if "published_on" in data else data.date
+    if within:
+        fields = ["timestamp"] + [k for k in ("first_seen", "ingested_at") if k in data]
+        times = data[fields].apply(pd.to_datetime, utc=True, format="mixed")
+        if times.isna().any().any():
+            raise ValueError("Missing publication or arrival time")
+        data["timestamp"] = times.max(axis=1)
     if "id" not in data:
         data["id"] = np.arange(len(data)).astype(str)
     if "source_url" not in data:
         data["source_url"] = data.get("url", "")
-    if "source" not in data:
+    if before is not None:
+        time = pd.to_datetime(data.timestamp, utc=True, errors="raise")
+        if time.isna().any():
+            raise ValueError("Missing local timestamps")
+        data = data.loc[time < before].copy()
+    if "source" not in data and not within:
         data["source"] = "local"
-    return unique_news(data)
+    return unique_news(data, within=within)
 
 
 def daily_indices(frame, name):
@@ -199,12 +211,16 @@ def main():
     common_options(parser)
     parser.add_argument("--input", type=Path, help="Local CSV with title and date or timestamp")
     parser.add_argument("--output", type=Path, default=Path("news_output"))
+    parser.add_argument("--within-source", action="store_true",
+                        help="Deduplicate a local CSV inside each publisher. Requires a source column.")
     parser.add_argument("--market", action="store_true", help="Also run the 2023–2024 BTC replay")
     parser.add_argument("--tuned", action="store_true",
                         help="Add the selected CryptoLin ensemble for later headlines")
     parser.add_argument("--selection", type=Path, help="Path to an existing CryptoLin selection.json")
     parser.add_argument("--cost-bps", type=float, default=10.)
     args = parser.parse_args()
+    if args.within_source and args.input is None:
+        parser.error("--within-source requires --input for local CSV scoring")
     if args.selection and not args.tuned:
         parser.error("--selection requires --tuned")
     selection = args.selection or args.output / "trained" / "cryptolin" / "title" / "selection.json"
@@ -220,9 +236,10 @@ def main():
         if args.market:
             parser.error("--market is limited to the pinned historical archive")
         source, raw = "local", args.input
+        local = load_local(raw, within=args.within_source)
         prepare(args.cache, args.offline, source="local")
-        source += "-" + digest(raw)[:12]
-        frame = score(load_local(raw), source, "title", args.cache, **common)
+        source += "-" + digest(raw)[:12] + ("-within" if args.within_source else "")
+        frame = score(local, source, "title", args.cache, **common)
         output = args.output / source
     models = MODELS
     if args.tuned:
@@ -239,6 +256,8 @@ def main():
                 phrase_hits=int(frame.phrase_hit.sum()),
                 phrase_score_changes=int(frame.phrase_vader.ne(frame.custom_vader).sum()),
                 buffer_days=1, neutral=0, negative=1, positive=2)
+    if args.input is not None:
+        info["deduplication"] = "within" if args.within_source else "global"
     if args.tuned:
         info["selection"] = digest(selection)
     save_json(output / "manifest.json", info)

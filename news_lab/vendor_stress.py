@@ -42,8 +42,10 @@ def feed_signals(output, period, scope):
     return {rule: np.vstack([s[rule][0] for s in results]) for rule in MAIN}
 
 
-def compare(votes, btc):
+def compare(votes, btc, names=VENDORS):
     """One and two whole-vendor outages. Keep the unperturbed book identical."""
+    if len(names) != len(votes) or len(set(names)) != len(names):
+        raise ValueError("Expected distinct archive names matching the signal matrix")
     base = combine(votes)
     full = overlay(base)
     standard = path_metrics(btc, full)
@@ -59,7 +61,7 @@ def compare(votes, btc):
                 if policy == "reserve" and move > .25 * count / len(votes) + 1e-12:
                     raise AssertionError("Exceeded allocation limit")
                 yield dict(policy=policy, unavailable=count,
-                           removed="+".join(VENDORS[k] for k in lost), weeks=len(btc),
+                           removed="+".join(names[k] for k in lost), weeks=len(btc),
                            avg_abs_news=avg_news, base_exposure=standard["exposure"],
                            base_net=standard["net_return"], base_drawdown=standard["drawdown"],
                            half_net=core["net_return"], matched_net=control["net_return"],
